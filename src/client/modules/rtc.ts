@@ -70,8 +70,14 @@ const serializeCandidate = (candidate: RTCIceCandidate | null) => {
     };
 };
 
+// The relay's credentials last an hour (server.js). A call set up later than that, as when a
+// laptop wakes from sleep and the call is rebuilt, needs fresh ones: with stale ones the relay
+// refuses it, and a call that needs the relay (hidden IP, strict networks) never connects.
+const TURN_FRESH_MS = 50 * 60 * 1000;
+let turnFetchedAt = 0;
 const fetchTurnCredentials = async () => {
-    if (fetchTurnPromise) return fetchTurnPromise;
+    if (fetchTurnPromise && Date.now() - turnFetchedAt < TURN_FRESH_MS) return fetchTurnPromise;
+    turnFetchedAt = Date.now();
     fetchTurnPromise = (async () => {
         try {
             const response = await api('/api/turn-credentials', {}, 5000);

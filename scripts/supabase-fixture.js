@@ -198,7 +198,7 @@ window.supabase = { createClient() {
                 signInWithOAuth: async ({ provider, options }) => {
                     fixture.calls.push({ action: 'oauth', provider, redirectTo: options?.redirectTo });
                     return fixture.oauthError ? { data: null, error: { message: 'Unsupported provider: provider is not enabled' } } : { data: {}, error: null };
-                }, signOut: async () => { localStorage.removeItem('fixture-session'); },
+                }, signOut: async options => { localStorage.removeItem('fixture-session'); localStorage.setItem('fixture-signout-scope', options?.scope || 'global'); },
                 getSession: async () => ({ data: { session: localStorage.getItem('fixture-session') ? { access_token: 'fixture-token', user } : null }, error: null }),
                 onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } })
             }
