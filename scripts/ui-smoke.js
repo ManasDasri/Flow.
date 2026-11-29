@@ -922,6 +922,24 @@ async (page) => {
     assert(rtcResult.batched, 'Connection candidates go out in batches, not one database message each');
     assert(rtcResult.turnFallbackMs >= 4500 && rtcResult.turnFallbackMs < 10000, 'A stalled TURN provider must not block connection setup indefinitely');
 
+    // Relay credentials last an hour: a call rebuilt later (a laptop waking from sleep) fetches new ones.
+    await page.unroute('**/api/turn-credentials');
+    let turnFetches = 0;
+    await page.route('**/api/turn-credentials', route => { turnFetches++; route.fulfill({ json: { iceServers: [{ urls: 'turn:relay.example.test:3478', username: 'u', credential: 'c' }] } }); });
+    const turnRefetch = await page.evaluate(async () => {
+        const rtc = await import('/__flow-test/rtc.js?turn-expiry');
+        const NativePeer = window.RTCPeerConnection, realNow = Date.now;
+        window.RTCPeerConnection = class extends NativePeer { constructor() { super({ iceServers: [] }); } };
+        try {
+            await rtc.getOrCreatePeerConnection('turn-a', () => {}); rtc.removePeer('turn-a');
+            await rtc.getOrCreatePeerConnection('turn-a', () => {}); rtc.removePeer('turn-a');
+            Date.now = () => realNow() + 51 * 60 * 1000;
+            await rtc.getOrCreatePeerConnection('turn-a', () => {}); rtc.removePeer('turn-a');
+        } finally { Date.now = realNow; window.RTCPeerConnection = NativePeer; }
+    }).then(() => turnFetches);
+    await page.unroute('**/api/turn-credentials');
+    assert(turnRefetch === 2, 'Relay credentials are reused within the hour and fetched again after it: ' + turnRefetch);
+
     // A camera that stops mid-call (sleep, another app) is replaced in the tile and in every call.
     const cameraResult = await page.evaluate(async () => {
         const rtc = await import('/__flow-test/rtc.js');
@@ -1648,6 +1666,7 @@ async (page) => {
     await page.getByRole('link', { name: 'Log out', exact: true }).click();
     await page.waitForURL(origin + '/login.html');
     assert(await page.evaluate(() => localStorage.getItem('flow_signed_in')) === null, 'Logout must clear the signed-in flag');
+    assert(await page.evaluate(() => localStorage.getItem('fixture-signout-scope')) === 'local', 'Logging out signs out this browser only, not the account\'s other tabs and devices');
     // A flag without a session (or an old stored copy of the account) is not a sign-in.
     await page.evaluate(() => { localStorage.setItem('flow_signed_in', '1'); localStorage.setItem('flow_user', '{"id":"test-user","email":"alex@example.com"}'); });
     await page.goto(origin + '/room.html');

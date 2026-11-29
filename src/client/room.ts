@@ -837,7 +837,9 @@ async function start() {
     on('logout-link', async event => {
         event.preventDefault();
         showLoader('Signing you out…');
-        try { await supabase.auth.signOut(); } catch { /* Clear the local login even when offline. */ }
+        // This browser only. The default signs the account out everywhere, and a tab still in a room
+        // elsewhere then keeps going on its old token but is refused the relay, so its calls never connect.
+        try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* Clear the local login even when offline. */ }
         signOutLocally('Signing you out…');
     });
 
