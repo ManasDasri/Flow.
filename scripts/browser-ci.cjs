@@ -72,8 +72,9 @@ const app = require('../server');
     } catch (error) {
         console.error(error);
         process.exitCode = 1;
-        if (page) await page.screenshot({ path: 'output/playwright/failure.png', fullPage: true }).catch(() => {});
-        if (context) await context.tracing.stop({ path: 'output/playwright/failure-trace.zip' }).catch(() => {});
+        // The run has already failed; a missing screenshot or trace is reported but doesn't hide that.
+        if (page) await page.screenshot({ path: 'output/playwright/failure.png', fullPage: true }).catch(e => console.error('Could not save failure.png:', e.message));
+        if (context) await context.tracing.stop({ path: 'output/playwright/failure-trace.zip' }).catch(e => console.error('Could not save failure-trace.zip:', e.message));
     } finally {
         clearTimeout(watchdog);
         await browser?.close();

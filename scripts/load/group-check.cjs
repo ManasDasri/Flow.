@@ -18,7 +18,7 @@ if (/mrjtkxwenqswbjplmzko/.test(URL)) throw new Error('supabase.config.json poin
 const ref = new globalThis.URL(URL).hostname.split('.')[0];
 
 const report = { steps: [], problems: [] };
-const step = (text, ok, detail) => { report.steps.push({ ok, text, ...(detail !== undefined ? { detail } : {}) }); if (!ok) report.problems.push(text); console.log(`${ok ? '✅' : '❌'} ${text}${detail !== undefined ? ' ' + JSON.stringify(detail) : ''}`); };
+const step = (text, ok, detail) => { report.steps.push({ ok, text, ...(detail !== undefined ? { detail } : {}) }); if (!ok) report.problems.push(text); console.log(`${ok ? 'PASS' : 'FAIL'} ${text}${detail !== undefined ? ' ' + JSON.stringify(detail) : ''}`); };
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function signIn(n) {
@@ -149,7 +149,7 @@ async function appears(who, whom, since) {
         step('The block ends for everyone at once, and the break starts by itself', after.every(a => a.mode === 'break' && a.running), after);
         await watch([host, b, c], 10, 'Three people in the break');
         // Everyone closes the end-of-block note, as a person would.
-        for (const p of [host, b, c]) await p.page.getByRole('button', { name: 'Continue', exact: true }).click().catch(() => {});
+        for (const p of [host, b, c]) await p.page.getByRole('button', { name: 'Continue', exact: true }).click().catch(e => console.log(`${p.name}: no end-of-block note to close (${e.message.split('\n')[0]})`));
 
         // The host steps away: someone else takes over the timer.
         await dismiss(host.page);
@@ -164,7 +164,7 @@ async function appears(who, whom, since) {
             const standIn = takeover === 'B' ? b : c, other = takeover === 'B' ? c : b;
             await dismiss(standIn.page);
             await standIn.page.getByRole('button', { name: 'Pause timer', exact: true }).click();
-            await other.page.waitForFunction(() => document.getElementById('timer-toggle-btn').getAttribute('aria-pressed') === 'false', undefined, { timeout: 10000 }).catch(() => {});
+            await other.page.waitForFunction(() => document.getElementById('timer-toggle-btn').getAttribute('aria-pressed') === 'false', undefined, { timeout: 10000 }).catch(() => console.log(`${other.name}: the timer still showed running after 10 s`));
             step('The stand-in pauses it for everyone', !(await clock(other.page)).running);
         }
 
@@ -180,7 +180,7 @@ async function appears(who, whom, since) {
     } catch (error) {
         step('The check ran to the end', false, error.message.split('\n')[0]);
         // What each person was looking at when it stopped.
-        for (const p of [host, b, c].filter(Boolean)) await p.page.screenshot({ path: `output/group-check-${p.name}.png` }).catch(() => {});
+        for (const p of [host, b, c].filter(Boolean)) await p.page.screenshot({ path: `output/group-check-${p.name}.png` }).catch(e => console.log(`Could not save output/group-check-${p.name}.png: ${e.message}`));
     } finally {
         await browser.close();
         server?.close();

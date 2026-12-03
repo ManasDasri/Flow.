@@ -50,6 +50,7 @@ async (page) => {
     const report = JSON.parse((await reported).postData() ?? await page.evaluate(() => window.__beacon.text()));
     assert(report.message.includes('Smoke test error') && report.kind === 'error' && !report.page.includes('?'), 'Browser errors are reported to Flow\'s own endpoint');
     // Trusted Types: a raw HTML string is refused by the browser itself, so a missed escape cannot become script.
+    // fixmyslop-ignore[sec/raw-html]: this assignment is the attack; the test passes only when the browser refuses it.
     assert(await page.evaluate(() => { try { document.createElement('div').innerHTML = '<img src=x onerror=alert(1)>'; return false; } catch { return true; } }), 'The page must refuse raw HTML strings (Trusted Types)');
     assert(await page.evaluate(() => { try { document.createElement('script').src = '/elsewhere.js'; return false; } catch { return true; } }), 'Script URLs must go through a policy too');
     // Installable: Chrome reads the manifest under the real Content-Security-Policy, the installed window opens the room, and each icon is the size it says.
@@ -883,7 +884,7 @@ async (page) => {
             const queued = [];
             local.addEventListener('icecandidate', event => {
                 if (!event.candidate) return;
-                if (remote.remoteDescription) remote.addIceCandidate(event.candidate).catch(() => {});
+                if (remote.remoteDescription) remote.addIceCandidate(event.candidate).catch(error => console.warn('Loopback ICE candidate refused', error));
                 else queued.push(event.candidate);
             });
             remote.onicecandidate = event => {
@@ -1128,6 +1129,7 @@ async (page) => {
     await pinOf('zz-test-3').click();
     await pinOf('zz-test-5').click();
     // Tests run with reduced motion, whose 0.01ms transitions still take a frame or two to land on a slow machine.
+    // fixmyslop-ignore[slop/empty-catch]: a wait, not a check; the assert on `pinned` below fails with a clear message if it never lands.
     await page.waitForFunction(() => document.getElementById('video-wrapper-zz-test-5').getBoundingClientRect().top < document.getElementById('video-wrapper-local').getBoundingClientRect().top, undefined, { timeout: 3000 }).catch(() => {});
     const pinned = await page.evaluate(async () => {
         const big = document.getElementById('video-wrapper-zz-test-5'), small = document.getElementById('video-wrapper-zz-test-3');
@@ -1322,6 +1324,7 @@ async (page) => {
     // WebKit ignores clicks while its "fill this in" bubble from the empty attempt is still up, so try a few times.
     for (let tries = 0; tries < 5 && new URL(page.url()).pathname === '/groups.html'; tries++) {
         await page.getByRole('button', { name: 'Open a room', exact: true }).click();
+        // fixmyslop-ignore[slop/empty-catch]: a timeout here means try the click again; the waitForURL after the loop fails the test.
         await page.waitForURL(url => url.pathname === '/room.html', { timeout: 2000 }).catch(() => {});
     }
     await page.waitForURL(url => url.pathname === '/room.html');
@@ -1537,7 +1540,6 @@ async (page) => {
         window.__fixture.tables.open_rooms.push({ id: 'stale-mine', host_id: 'test-user', host_name: 'Alex', topic: 'Left an hour ago', subject: 'other', camera: 'optional', vibe: 'quiet', seats: 4, seats_taken: 1, closed: false, timer_mode: 'focus', timer_ends_at: null, last_seen: stale });
         window.__fixture.tables.open_rooms.push({ id: 'stale-theirs', host_id: 'kai', host_name: 'Kai', topic: 'Gone quiet', subject: 'other', camera: 'optional', vibe: 'quiet', seats: 4, seats_taken: 1, closed: false, timer_mode: null, timer_ends_at: null, last_seen: stale });
     });
-    await page.getByRole('button', { name: 'Refresh', exact: true }).click().catch(() => {});
     await page.reload();
     await page.locator('.group').first().waitFor();
     assert(!(await page.locator('#board-list').innerText()).match(/Left an hour ago|Gone quiet/), 'Expired listings must not be shown');
@@ -1607,7 +1609,6 @@ async (page) => {
     await page.locator('.group').first().waitFor();
     assert(await page.getByRole('link', { name: 'Log in to join', exact: true }).count() === 5 && await page.locator('#host-form').isHidden() && await page.getByRole('button', { name: 'Report', exact: true }).count() === 0, 'Visitors can read the board but not act on it');
     await page.goto(origin + '/');
-    await page.locator('#live-groups.live').waitFor({ timeout: 1 }).catch(() => {});
     await page.evaluate(() => { localStorage.setItem('flow_signed_in', '1'); localStorage.setItem('fixture-session', '1'); });
     await page.goto(origin + '/docs.html');
     for (const width of [1440, 390, 320]) { await page.setViewportSize({ width, height: 900 }); await fitsViewport(); }
@@ -1663,7 +1664,7 @@ async (page) => {
     }
     // Flow keeps no copy of the account: nothing it stores holds the email or id.
     assert(await page.evaluate(() => Object.keys(localStorage).filter(key => key !== 'fixture-session').every(key => !/alex@example\.com|test-user/.test(localStorage.getItem(key)))), 'The account must not be copied into browser storage');
-    await page.getByRole('link', { name: 'Log out', exact: true }).click();
+    await page.getByRole('button', { name: 'Log out', exact: true }).click();
     await page.waitForURL(origin + '/login.html');
     assert(await page.evaluate(() => localStorage.getItem('flow_signed_in')) === null, 'Logout must clear the signed-in flag');
     assert(await page.evaluate(() => localStorage.getItem('fixture-signout-scope')) === 'local', 'Logging out signs out this browser only, not the account\'s other tabs and devices');

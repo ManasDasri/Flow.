@@ -107,7 +107,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 24px; }
 .docs-set .key:first-child { margin-left: 0; }
 .docs-set em { margin-left: auto; color: var(--text-3); font-style: normal; }
 
-.docs-tip { display: flex; gap: 12px; margin-top: 18px !important; padding: 14px 18px; border-radius: var(--radius-sm); background: var(--surface); box-shadow: inset 3px 0 0 var(--sun); }
+.docs .docs-tip { display: flex; gap: 12px; margin-top: 18px; padding: 14px 18px; border-radius: var(--radius-sm); background: var(--surface); box-shadow: inset 3px 0 0 var(--sun); }
 .docs-tip svg { flex: none; margin-top: 5px; color: var(--sun); }
 
 .docs ul.docs-sounds { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; padding: 0; list-style: none; }

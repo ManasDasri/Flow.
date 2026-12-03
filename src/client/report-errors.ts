@@ -12,6 +12,7 @@ if (!import.meta.env.DEV) {
         sent.add(key);
         const body = new Blob([JSON.stringify(report)], { type: 'application/json' });
         // A beacon still goes out while the page closes; fetch is the fallback.
+        // fixmyslop-ignore[slop/empty-catch]: fire-and-forget telemetry; reporting a failed error report would loop.
         if (!navigator.sendBeacon?.('/api/errors', body)) fetch('/api/errors', { method: 'POST', body, keepalive: true }).catch(() => {});
     };
     addEventListener('error', event => send(describeError({

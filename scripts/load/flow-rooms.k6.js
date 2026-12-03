@@ -10,6 +10,7 @@
 //             a heartbeat through room_send every 20 s, and while the timer runs a
 //             timer sync every 10 s (src/client/modules/timer.ts), as every member does;
 //             hosts of listed rooms refresh the listing every 45 s; focus saved every 5 min.
+// fixmyslop-ignore[deps/phantom-import]: k6/* modules are built into the k6 binary (k6 run), not npm packages.
 import http from 'k6/http';
 import { sleep } from 'k6';
 import { WebSocket } from 'k6/websockets';

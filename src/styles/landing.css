@@ -57,7 +57,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 24px; }
     .site-nav::before {
         content: ''; position: absolute; z-index: -1; inset: 10px clamp(8px, 3vw, 48px); border-radius: 999px; opacity: 0;
         background: color-mix(in srgb, var(--bg) 84%, transparent); backdrop-filter: blur(16px) saturate(1.4);
-        box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent), 0 12px 40px -12px rgb(0 0 0 / .45);
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent);
         animation: dock linear both; animation-timeline: scroll(root); animation-range: 30vh 55vh;
     }
     .nav-cta { display: inline-flex; animation: dock linear both; animation-timeline: scroll(root); animation-range: 45vh 65vh; }
@@ -124,8 +124,8 @@ html { scroll-behavior: smooth; scroll-padding-top: 24px; }
 .whole-room .spot { box-shadow: 0 0 0 0 transparent, 0 0 0 200vmax rgb(3 5 8 / 0); }
 .callout {
     position: absolute; top: 10%; left: 26%; display: grid; gap: 6px; width: min(300px, 25%); padding: 16px 18px;
-    border-radius: var(--radius-sm); background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(14px);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 12%, transparent), 0 20px 50px -20px rgb(0 0 0 / .6);
+    border-radius: var(--radius-sm); background: var(--card);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 12%, transparent);
     transition: left .7s var(--ease), right .7s var(--ease), top .7s var(--ease);
 }
 .callout strong { font-size: 1.2rem; font-weight: 700; font-family: var(--font-display); letter-spacing: -.01em; line-height: 1.1; }
@@ -248,6 +248,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 24px; }
     .dusk-links { order: -1; justify-self: start; grid-template-columns: repeat(4, max-content); padding-bottom: 8px; }
     .shot { width: 100%; }
     /* Too small to overlay: the note moves under the room. */
+    /* fixmyslop-ignore[ui/important-abuse]: landing.ts positions the callout with inline styles; only !important beats those here. */
     .callout, .whole-room .callout { position: relative; z-index: 1; inset: auto !important; width: auto; translate: none; border-radius: 0; backdrop-filter: none; background: var(--surface); box-shadow: none; }
 }
 @media (max-width: 560px) {

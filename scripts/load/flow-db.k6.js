@@ -3,6 +3,7 @@
 // reads a join makes. Same setup as flow-rooms.k6.js; see scripts/load/README.md.
 //
 //   k6 run -e PEAK=300 scripts/load/flow-db.k6.js
+// fixmyslop-ignore[deps/phantom-import]: k6/* modules are built into the k6 binary (k6 run), not npm packages.
 import http from 'k6/http';
 import { sleep } from 'k6';
 import { Trend, Rate } from 'k6/metrics';

@@ -76,7 +76,7 @@ async function main() {
 }
 
 main().catch(error => check(false, 'The check itself failed: ' + error.message)).finally(() => {
-    for (const { ok, text } of results) console.log(`${ok ? '✅' : '❌'} ${text}`);
+    for (const { ok, text } of results) console.log(`${ok ? 'PASS' : 'FAIL'} ${text}`);
     const failed = results.filter(r => !r.ok).length;
     console.log(failed ? `\n${failed} problem(s) on ${SITE}.` : `\nAll ${results.length} checks pass on ${SITE}.`);
     process.exitCode = failed ? 1 : 0;
