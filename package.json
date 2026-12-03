@@ -39,7 +39,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@types/express": "^5.0.6",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "astro": "^7.4.13",
     "cookie": "^2.0.2",
     "esbuild": "^0.28.2",
