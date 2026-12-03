@@ -23,10 +23,10 @@
 .password-field { position: relative; }
 /* The input keeps its spacing below; the eye centres on the input itself, not the whole field. */
 .password-field:has(> .input) { margin-bottom: clamp(10px, 2svh, 18px); }
-.password-field > .input { margin-bottom: 0 !important; }
-.password-field .input { padding-right: 52px !important; }
+:is(#auth-form, .verify-card) .password-field > .input { margin-bottom: 0; }
+:is(#auth-form, .verify-card) .password-field .input { padding-right: 52px; }
 .pw-label { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 6px; }
-.pw-label label { margin-bottom: 0 !important; }
+#auth-form .pw-label label { margin-bottom: 0; }
 .pw-label a { color: var(--text-2); font-size: .8rem; }
 .pw-label a:hover { color: var(--text); }
 #toggle-password, #pw-toggle { position: absolute; right: 6px; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--text-2); font-size: .8rem; cursor: pointer; }

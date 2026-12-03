@@ -30,6 +30,7 @@ import Icon from '../Icon.astro';
             <details class="reactions-menu">
                 <summary class="icon-btn" aria-label="Reactions and raise hand"><Icon name="smile" /></summary>
                 <div class="reaction-bar">
+                    {/* fixmyslop-ignore[ui/emoji-icons]: data-emoji is the reaction sent to the room, not what is shown; each button shows an <Icon>. */}
                     <button class="icon-btn reaction-btn" data-emoji="👍" data-kind="thumbsUp" aria-label="Thumbs up"><Icon name="thumbsUp" /></button>
                     <button class="icon-btn reaction-btn" data-emoji="❤️" data-kind="heart" aria-label="Heart"><Icon name="heart" /></button>
                     <button class="icon-btn reaction-btn" data-emoji="😂" data-kind="laugh" aria-label="Laugh"><Icon name="laugh" /></button>

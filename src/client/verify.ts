@@ -190,7 +190,8 @@ byId<HTMLFormElement>('pw-form').addEventListener('submit', async event => {
 });
 
 byId<HTMLButtonElement>('verify-sign-out').addEventListener('click', async () => {
-    await supabase.auth.signOut({ scope: 'local' }).catch(() => {}); // this browser only, as in the room
+    // This browser only, as in the room. Offline, the local sign-in is still cleared below.
+    await supabase.auth.signOut({ scope: 'local' }).catch(err => console.warn('Sign-out request failed; clearing this browser anyway', err));
     markSignedOut();
     location.replace('/login.html');
 });

@@ -272,7 +272,7 @@ export const recoverCamera = () => recovering ??= (async () => {
         watchCamera(track);
         await Promise.all(Object.values(peers).map(pc => pc.getSenders().find(sender => sender.track === old)?.replaceTrack(track)));
         document.querySelectorAll('video').forEach(video => {
-            if (video.srcObject === stream) { video.srcObject = stream; video.play().catch(() => {}); }
+            if (video.srcObject === stream) { video.srcObject = stream; video.play().catch(err => console.warn('Video did not restart after the camera came back', err)); }
         });
     } catch (err) {
         console.warn('Camera could not be restarted', err);
@@ -305,7 +305,7 @@ export const showLocalStream = async (videoEl: HTMLVideoElement) => {
     if (!localStream) return false;
     videoEl.srcObject = localStream;
     videoEl.muted = true;
-    videoEl.play().catch(() => {}); // not awaited, as in initMedia: Safari holds it while the tile is hidden
+    videoEl.play().catch(err => console.error('Autoplay failed:', err)); // not awaited, as in initMedia: Safari holds it while the tile is hidden
     return true;
 };
 

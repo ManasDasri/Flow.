@@ -57,7 +57,10 @@ export async function showHome(user: { id: string; email: string }, actions: Hom
         setMarkup(byId<HTMLElement>('home-stats'),
             `<div class="home-today"><div><span>Focused today</span><strong>${formatFocusTime(stats.todayMinutes)}</strong><button type="button" class="home-year-btn" aria-expanded="false" aria-controls="home-year">Last 6 months</button></div>${weekChart(stats)}</div>` +
             `<dl class="home-figures"><div><dt>Streak</dt><dd>${stats.streak} day${stats.streak === 1 ? '' : 's'}</dd></div><div><dt>All time</dt><dd>${formatFocusTime(stats.totalMinutes)}</dd></div><div><dt>Sessions</dt><dd>${stats.sessionsCompleted}</dd></div></dl>` + heatmap(stats).replace('<figure class="heatmap"', '<figure id="home-year" class="heatmap"'));
-    }).catch(() => {});
+    }).catch(err => {
+        console.warn('Focus stats could not be loaded', err);
+        byId<HTMLElement>('home-stats').replaceChildren(Object.assign(document.createElement('p'), { className: 'home-fresh', textContent: 'Your focus time could not be loaded. Refresh to try again.' }));
+    });
 
     // Where the heatmap can't fit inline, it waits behind a button and opens as a panel inside the block,
     // because Home doesn't scroll, not even for a very good streak.
@@ -91,7 +94,7 @@ export async function showHome(user: { id: string; email: string }, actions: Hom
             item.append(text, sit);
             return item;
         }));
-    }).catch(() => {});
+    }).catch(err => console.warn('Open groups could not be loaded; the next board update tries again', err));
     homeGroups();
     watchBoard(() => { if (!appContainer.classList.contains('hidden')) return; homeGroups(); });
 

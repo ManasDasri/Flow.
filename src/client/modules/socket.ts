@@ -237,7 +237,7 @@ const connectChannel = () => {
     // A private channel is joined with the user's token. Right after page load the
     // realtime socket may not have it yet, and joining without it is refused, which
     // cost a failed attempt and a retry on every entry. Hand it over first.
-    const ready = PRIVATE_CHANNELS ? getSupabase().realtime.setAuth().catch(() => {}) : Promise.resolve();
+    const ready = PRIVATE_CHANNELS ? getSupabase().realtime.setAuth().catch(err => console.warn('Realtime token not handed over; joining anyway', err)) : Promise.resolve();
     ready.then(() => { if (myGeneration === connectionGeneration) activeChannel.subscribe(onStatus); });
 };
 
@@ -287,6 +287,7 @@ export function sendToRoom(event: string, payload: Record<string, unknown>): Pro
         return String(await direct.send({ type: 'broadcast', event, payload: message }));
     };
     const result = outbox.then(deliver, deliver);
+    // fixmyslop-ignore[slop/empty-catch]: the caller gets the failure through `result`; the queue only needs to move on to the next message.
     outbox = result.catch(() => {});
     return result;
 }

@@ -25,6 +25,7 @@ const ext = { target: '_blank', rel: 'noopener noreferrer' };
 
         <nav class="docs-toc" aria-label="On this page">
             <p>On this page</p>
+            {/* fixmyslop-ignore[a11y/dead-link]: in-page links to each section's id, not empty hrefs. */}
             {toc.map(([id, icon, label]) => <a href={'#' + id}><Icon name={icon} size={15} />{label}</a>)}
         </nav>
 

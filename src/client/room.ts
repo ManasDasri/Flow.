@@ -834,8 +834,7 @@ async function start() {
     [roomCodeInput, pinInput].forEach(input => input.addEventListener('keydown', event => {
         if (event.key === 'Enter') { event.preventDefault(); joinRoom(); }
     }));
-    on('logout-link', async event => {
-        event.preventDefault();
+    on('logout-link', async () => {
         showLoader('Signing you out…');
         // This browser only. The default signs the account out everywhere, and a tab still in a room
         // elsewhere then keeps going on its old token but is refused the relay, so its calls never connect.

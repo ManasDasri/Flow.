@@ -5,6 +5,7 @@ process.env.TWILIO_ACCOUNT_SID = '';
 process.env.TWILIO_AUTH_TOKEN = '';
 const http = require('node:http');
 const { once } = require('node:events');
+// fixmyslop-ignore[slop/empty-test]: the checks live in the t.test subtests below.
 test('HTTP boundaries and bounded local concurrency', async t => {
     // Stand-in for Supabase's token check: only the bearer token "valid" belongs to a user.
     // Stand-in for Supabase. Only the bearer token "valid" belongs to a user; the quota

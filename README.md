@@ -167,7 +167,7 @@ Flow is released under the [MIT License](LICENSE).
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to run, test, and send a change.
 - [SECURITY.md](SECURITY.md): what is protected today, what is not yet, and how to report a problem.
-- [marketing/launch-kit.md](marketing/launch-kit.md): descriptions, posts, 16:9 images, and a demo GIF for sharing Flow (`npm run marketing:images` regenerates them).
+- [marketing/images](marketing/images): screenshots and a demo GIF for sharing Flow (`npm run marketing:images` regenerates them).
 
 ## Checks and CI
 
