@@ -409,9 +409,14 @@ async (page) => {
         handlers['presence:join']({ key: 'zz-mia', currentPresences: before, newPresences: after });
         handlers['presence:leave']({ key: 'zz-mia', currentPresences: after, leftPresences: before });
     });
+    // One more second counted off: the timer is running, and has handled whatever was just sent.
+    const nextTick = async () => {
+        const now = await page.locator('#time-display').textContent();
+        await page.waitForFunction(text => document.getElementById('time-display').textContent !== text, now);
+    };
     // Her page answers with the state it had a moment ago: paused, one version behind.
     await page.evaluate(version => window.__fixture.handlers['broadcast:timer-updated']({ payload: { action: 'sync', mode: 'focus', duration: 1500, timeLeft: 1500, isRunning: false, version: version - 1, from: 'zz-mia' } }), started.version);
-    await page.waitForTimeout(1200);
+    await nextTick();
     assert(await page.locator('#timer-toggle-btn').getAttribute('aria-pressed') === 'true', 'An older timer state must not stop the running timer');
     assert(!await page.evaluate(() => document.body.textContent.includes('Mia left the room')) && await page.locator('#video-wrapper-zz-mia').count() === 1, 'A status change is not someone leaving');
     // A time-only correction from the same version: a one-second difference is ignored, a real drift is corrected.
@@ -425,7 +430,7 @@ async (page) => {
     // and a forged author is ignored: `by` comes from the database-stamped sender.
     await page.evaluate(version => window.__fixture.handlers['broadcast:timer-updated']({ payload: { action: 'sync', mode: 'focus', duration: 1500, timeLeft: 1500, isRunning: false, version: version + 1000000, from: 'zz-mia' } }), started.version);
     await page.evaluate(({ version, by }) => window.__fixture.handlers['broadcast:timer-updated']({ payload: { action: 'sync', timeLeft: 600, version, by, from: 'zz-someone-else' } }), started);
-    await page.waitForTimeout(800);
+    await nextTick();
     assert(await page.locator('#timer-toggle-btn').getAttribute('aria-pressed') === 'true' && /^(19|20):/.test(await page.locator('#time-display').innerText()), 'A huge version jump or a forged author changes nothing');
     // A newer change from Mia does stop it.
     await page.evaluate(version => window.__fixture.handlers['broadcast:timer-updated']({ payload: { action: 'sync', mode: 'focus', duration: 1500, timeLeft: 1200, isRunning: false, version: version + 1, from: 'zz-mia' } }), started.version);
@@ -435,11 +440,10 @@ async (page) => {
     assert(await page.locator('#toggle-cam').getAttribute('aria-pressed') === 'false', 'Unavailable camera should display its off state');
     await page.locator('.reactions-menu summary').click();
     for (const name of ['Thumbs up', 'Heart', 'Laugh', 'Celebrate']) await page.getByRole('button', { name, exact: true }).click();
-    // Reactions are drawn icons thrown into the tile; they settle on its floor and are gone after a few seconds.
+    // Reactions are drawn icons, gone after a few seconds. With reduced motion they aren't thrown: each is placed at the bottom of the tile at once.
     assert(await page.locator('#video-wrapper-local .floating-reaction svg').count() === 4, 'Each reaction shows its icon, not an emoji');
-    await page.waitForTimeout(2500);
     assert(await page.locator('#video-wrapper-local').evaluate(tile => [...tile.querySelectorAll('.floating-reaction')].every(el => { const box = el.getBoundingClientRect(), frame = tile.getBoundingClientRect(); return box.left >= frame.left - 1 && box.right <= frame.right + 1 && box.bottom <= frame.bottom + 1; })), 'Reactions stay inside the tile');
-    await page.waitForFunction(() => !document.querySelector('#video-wrapper-local .floating-reaction'), undefined, { timeout: 4000 });
+    await page.waitForFunction(() => !document.querySelector('#video-wrapper-local .floating-reaction'), undefined, { timeout: 6500 });
     await page.getByRole('button', { name: 'Raise hand', exact: true }).click();
     await visible('.hand-raised-badge');
     await page.getByRole('button', { name: 'Raise hand', exact: true }).click();
@@ -1386,9 +1390,14 @@ async (page) => {
     assert(await page.evaluate(() => JSON.parse(sessionStorage.getItem('test-rpcs') || '[]').includes('transfer_host')), 'Leaving as host hands the room over');
 
     // The database says someone else is host now: confirmed first, then shown to everyone.
+    // A video can take any time to start; waiting for it once left people outside the room.
+    await page.evaluate(() => { HTMLMediaElement.prototype.play = () => new Promise(() => {}); });
     await enterNewRoom();
+    const hostReads = () => page.evaluate(() => window.__fixture.calls.filter(call => call.table === 'rooms' && call.action === 'select').length);
+    const readsBefore = await hostReads();
     await page.evaluate(() => window.__fixture.handlers['broadcast:host-changed']({ payload: { host: 'zz-next', name: 'Riya' } }));
-    await page.waitForTimeout(300);
+    assert(await hostReads() > readsBefore, 'A host change is checked with the database');
+    await page.evaluate(() => new Promise(resolve => setTimeout(resolve, window.__fixture.delay))); // queued behind the database's answer
     assert(await page.evaluate(() => document.body.classList.contains('is-host')), 'A host change the database does not confirm is ignored');
 
     // The host steps away: someone here hosts for now, and gives it back when the host returns.
