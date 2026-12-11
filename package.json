@@ -28,22 +28,22 @@
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",
-    "@supabase/supabase-js": "^2.119.2",
+    "@supabase/supabase-js": "^2.120.0",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.5",
     "groq-sdk": "^1.6.0",
     "gsap": "^3.15.1",
-    "twilio": "^6.3.1"
+    "twilio": "^6.4.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.11",
-    "astro": "^7.4.13",
+    "astro": "^7.4.14",
     "cookie": "^2.0.2",
     "esbuild": "^0.28.2",
-    "playwright": "1.65.1",
+    "playwright": "1.65.2",
     "typescript": "^6.0.3"
   },
   "license": "MIT"
