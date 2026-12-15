@@ -3,7 +3,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
-const { readFileSync } = require('node:fs');
+const { readFileSync, readdirSync } = require('node:fs');
 const port = process.env.FLOW_TEST_PGPORT || '55439';
 const args = ['-h', '127.0.0.1', '-p', port, '-U', 'flow_test', '-v', 'ON_ERROR_STOP=1', '-tA'];
 const run = (database, sql) => execFileSync('psql', [...args, '-d', database], { input: sql, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
@@ -481,6 +481,72 @@ test('compatibility migration on legacy TEXT and current UUID schemas', async t 
             assert.throws(() => session('focus-partial', 15), /Too much focus time/, 'No more than 24 hours of focus in 24 hours');
         } finally {
             run('postgres', 'DROP DATABASE ' + database + ' WITH (FORCE);');
+        }
+    });
+});
+
+// Everything sql/ creates, one line per thing: tables, columns, constraints, indexes, triggers,
+// functions, policies, grants and Realtime. NOT VALID is left out: it only spares rows that
+// already exist, and a new database has none.
+const CATALOG = `
+    WITH acl(kind, name, items) AS (
+        SELECT 'table', c.oid::regclass::text, coalesce(c.relacl, acldefault('r', c.relowner)) FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r'
+        UNION ALL SELECT 'column', a.attrelid::regclass || '.' || a.attname, a.attacl FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid WHERE c.relnamespace = 'public'::regnamespace AND a.attacl IS NOT NULL
+        UNION ALL SELECT 'function', p.oid::regprocedure::text, coalesce(p.proacl, acldefault('f', p.proowner)) FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace
+        UNION ALL SELECT 'schema', n.nspname, coalesce(n.nspacl, acldefault('n', n.nspowner)) FROM pg_namespace n WHERE n.nspname = 'public'
+        UNION ALL SELECT 'default', defaclobjtype::text, defaclacl FROM pg_default_acl
+    ), things(line) AS (
+        SELECT format('table %s rls=%s forced=%s replica=%s', oid::regclass, relrowsecurity, relforcerowsecurity, relreplident) FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind = 'r'
+        UNION ALL SELECT format('column %s %s.%s %s notnull=%s default=%s', a.attnum, a.attrelid::regclass, a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull, pg_get_expr(d.adbin, d.adrelid))
+            FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+            WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r' AND a.attnum > 0 AND NOT a.attisdropped
+        UNION ALL SELECT format('constraint %s %s %s', conrelid::regclass, conname, regexp_replace(pg_get_constraintdef(oid), ' NOT VALID$', '')) FROM pg_constraint WHERE connamespace = 'public'::regnamespace
+        UNION ALL SELECT 'index ' || indexdef FROM pg_indexes WHERE schemaname = 'public'
+        UNION ALL SELECT format('trigger %s %s', pg_get_triggerdef(t.oid), t.tgenabled) FROM pg_trigger t WHERE NOT t.tgisinternal
+        UNION ALL SELECT 'function ' || replace(pg_get_functiondef(oid), chr(10), ' | ') FROM pg_proc WHERE pronamespace = 'public'::regnamespace
+        UNION ALL SELECT format('policy %s.%s %s %s %s %s using=%s check=%s', schemaname, tablename, policyname, permissive, roles, cmd, qual, with_check) FROM pg_policies
+        UNION ALL SELECT format('grant %s %s %s to %s by %s', kind, name, x.privilege_type, CASE x.grantee WHEN 0 THEN 'PUBLIC' ELSE x.grantee::regrole::text END, x.grantor::regrole) FROM acl, aclexplode(items) x
+        UNION ALL SELECT format('realtime %s %s.%s', pubname, schemaname, tablename) FROM pg_publication_tables
+        UNION ALL SELECT format('board_ping %s %s', id, at) FROM public.board_ping
+    )
+    SELECT regexp_replace(line, '[\\n\\r]+', ' ', 'g') FROM things ORDER BY 1;`;
+
+test('a fresh install matches a fully migrated database', async t => {
+    const sql = name => readFileSync('sql/' + name, 'utf8').replace(/\r/g, ''); // functions keep their text, line endings included
+    const migrations = ['schema.sql', ...readdirSync('sql').filter(name => /^\d{3}_.*\.sql$/.test(name)).sort()];
+    run('postgres', "DO $$ DECLARE r TEXT; BEGIN FOREACH r IN ARRAY ARRAY['anon', 'authenticated', 'service_role'] LOOP IF to_regrole(r) IS NULL THEN EXECUTE format('CREATE ROLE %I', r); END IF; END LOOP; END $$;");
+    // With Supabase's default grants, a REVOKE missing from install.sql shows; without them, a missing GRANT does.
+    for (const grants of [true, false]) await t.test(grants ? 'with Supabase\'s default grants' : 'without default grants', () => {
+        const made = [];
+        const database = name => {
+            const db = `flow_${name}_${process.pid}`;
+            run('postgres', `CREATE DATABASE ${db};`);
+            made.push(db);
+            run(db, `CREATE SCHEMA auth; CREATE TABLE auth.users(id UUID PRIMARY KEY, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+                CREATE FUNCTION auth.uid() RETURNS UUID LANGUAGE SQL STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+                CREATE SCHEMA realtime; CREATE TABLE realtime.messages(topic TEXT, extension TEXT, payload JSONB);
+                CREATE FUNCTION realtime.topic() RETURNS TEXT LANGUAGE SQL STABLE AS $$ SELECT current_setting('realtime.topic', true) $$;`);
+            if (grants) run(db, `ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;
+                ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;`);
+            return db;
+        };
+        const catalog = db => run(db, CATALOG).trim().split(/\r?\n/);
+        try {
+            const migrated = database('migrated');
+            for (const name of migrations) run(migrated, sql(name));
+            const fresh = database('fresh');
+            run(fresh, sql('install.sql'));
+            const want = catalog(migrated), got = catalog(fresh);
+            assert.ok(want.length > 300, 'The comparison sees the whole database');
+            assert.deepEqual({ missing: want.filter(line => !got.includes(line)), extra: got.filter(line => !want.includes(line)) }, { missing: [], extra: [] }, 'sql/install.sql must match the numbered files');
+
+            // Run by mistake on a database in use, it stops before touching anything.
+            run(fresh, "INSERT INTO public.rooms(room_code) VALUES ('KEEP01');");
+            assert.throws(() => run(fresh, sql('install.sql')), /already installed/);
+            assert.equal(run(fresh, 'SELECT count(*) FROM public.rooms;').trim(), '1', 'Existing rooms are kept');
+            assert.deepEqual(catalog(fresh), got, 'and nothing else changed');
+        } finally {
+            for (const db of made) run('postgres', `DROP DATABASE ${db} WITH (FORCE);`);
         }
     });
 });

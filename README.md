@@ -92,7 +92,12 @@ Both auth emails link to Flow's own `/verify.html`, not to Supabase's page. In *
 
 `npm run check:live` reports the captcha being on in Supabase while the site has no key.
 
-For a **new, empty database**, run these files in order in the Supabase SQL editor:
+For a **new project**, run [`sql/install.sql`](sql/install.sql) once in the Supabase SQL editor. It sets up everything, drops nothing, and stops without changing anything if Flow's tables are already there. Then:
+
+- Set `SUPABASE_SERVICE_ROLE_KEY` on the server; without it the assistant and TURN endpoints refuse every request.
+- In **Realtime → Settings**, turn off **Allow public access**, so rooms only use their private channels.
+
+For an **existing installation**, run the numbered files you haven't applied yet, in order. The full list, which `install.sql` adds up to:
 
 1. [`sql/schema.sql`](sql/schema.sql)
 2. [`sql/002_profiles.sql`](sql/002_profiles.sql)
@@ -118,9 +123,9 @@ For a **new, empty database**, run these files in order in the Supabase SQL edit
 22. [`sql/023_visitor_count.sql`](sql/023_visitor_count.sql) (the README visitor badge)
 23. [`sql/024_room_and_session_integrity.sql`](sql/024_room_and_session_integrity.sql) (the database sets room and focus-session facts)
 
-**Apply migrations in order, and never re-run an older one after a newer one.** Several later files redefine the same functions and policies (for example `room_send()` in 008, 017 and 018, and `rooms_guard()` in 008 and 024), so re-running an older file quietly brings back its older, weaker version. If that happens, run every later file that redefines the same thing again, in order. `npm run check:live` checks that the newest functions exist.
+**Apply the numbered files in order, and never re-run an older one after a newer one.** Several later files redefine the same functions and policies (for example `room_send()` in 008, 017 and 018, and `rooms_guard()` in 008 and 024), so re-running an older file quietly brings back its older, weaker version. If that happens, run every later file that redefines the same thing again, in order. `npm run check:live` checks that the newest functions exist.
 
-**`schema.sql` drops existing tables. Do not run it as an upgrade on a database with data.** For an existing installation, use the additive migration sequence and compatibility notes in [TESTING.md](TESTING.md#supabase-compatibility).
+**`schema.sql` drops existing tables. Never run it on a database with data.** It is where the numbered files start, and new projects don't need it. For upgrading an older schema, see the compatibility notes in [TESTING.md](TESTING.md#supabase-compatibility).
 
 The app uses profiles, rooms, room participants, tasks, sessions, the `join_room` RPC, and task Realtime updates. Migration 004 supports the older TEXT room references and the newer UUID schema, preserves existing rows, and scopes task access to room participants.
 

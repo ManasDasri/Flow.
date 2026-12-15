@@ -9,4 +9,4 @@ Closes #<!-- the issue number; take it first with /take, after describing your a
 - [ ] `npm test` passes
 - [ ] `npm run test:browser` passes
 - [ ] New behaviour has a test, or this change needs none (say why)
-- [ ] Database changes are a new numbered file in `sql/` that is safe to run twice
+- [ ] Database changes are a new numbered file in `sql/` that is safe to run twice, with the same change in `sql/install.sql`

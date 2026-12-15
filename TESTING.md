@@ -73,6 +73,8 @@ For an existing database, apply the migrations in the order listed in the [READM
 
 Migration 004 preserves existing rows and publications, maps recognized legacy room-code references to UUID strings, backfills membership for existing task/session authors, and replaces legacy task policies with participant checks. Unknown room references remain intact and require review. Historical author fields come from the old schema and should be reviewed before relying on their backfilled memberships.
 
+New projects run `sql/install.sql` instead. The same test command checks that it leaves the same tables, policies, functions, triggers and grants as `schema.sql` plus every numbered file, and that it changes nothing on a database that already has Flow.
+
 `sql/schema.sql` is a destructive bootstrap script, not an upgrade path for an existing database. No migration was executed against the live Supabase project during this work.
 
 ## Remaining integration checks
