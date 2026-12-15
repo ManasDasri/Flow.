@@ -13,7 +13,7 @@ k6 scripts that act like people using Flow, run against a **separate Supabase pr
 ## Setting up a load-test project
 
 1. Create a Supabase project in the same region and plan as production (Mumbai, Free). Ours is `flow-loadtest`.
-2. In its SQL editor, run `sql/schema.sql`, then every numbered file in `sql/` in order.
+2. In its SQL editor, run `sql/install.sql`.
 3. Run `seed-accounts.sql`, with `PASSWORD_HERE` replaced by a password of your own.
 4. Authentication → Rate Limits: raise "sign-ups and sign-ins" and "token refreshes" to 1000 per 5 minutes. Every virtual user signs in from your one machine.
 5. Then run:

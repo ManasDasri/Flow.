@@ -1,6 +1,6 @@
 -- Load-test accounts for a separate Supabase project (never production).
 -- Replace PASSWORD_HERE with the password you'll pass to k6 as LOAD_PASSWORD, then run
--- this in that project's SQL editor after sql/schema.sql and every numbered migration.
+-- this in that project's SQL editor after sql/install.sql.
 -- Creates load0001@example.test … load0400@example.test: confirmed (no emails are sent),
 -- a month old, and named, like real accounts that have finished setup.
 with made as (
