@@ -19,7 +19,7 @@ Open `http://localhost:4321`. `dev:demo` swaps Supabase for an in-browser stand-
 
 Useful URL switches in demo mode: `?nocam` skips the camera prompt, `?fresh` shows first-run setup in the lobby, and `/groups.html?board` seeds the study-groups board.
 
-To work against a real backend, copy `.env.example` to `.env`, set your own Supabase project in `supabase.config.json`, apply the files in `sql/` in order, and run `npm run dev`.
+To work against a real backend, copy `.env.example` to `.env`, set your own Supabase project in `supabase.config.json`, run `sql/install.sql` in its SQL editor, and run `npm run dev`.
 
 ## Where things are
 
@@ -29,7 +29,7 @@ To work against a real backend, copy `.env.example` to `.env`, set your own Supa
 | `src/components` | Shared markup; `room/` holds the room's sections and dialogs |
 | `src/client` | Browser code. One entry file per page, plus `modules/` for the room |
 | `src/styles` | `global.css` (tokens, skies, shared controls) and one stylesheet per page |
-| `sql` | Database migrations, applied in numeric order |
+| `sql` | `install.sql` sets up a new database; the numbered migrations, applied in order, update an existing one |
 | `scripts` | Tests, the Supabase fixture, and the social-preview generator |
 | `server.js`, `api/` | The two server endpoints (assistant and TURN credentials) |
 
@@ -51,7 +51,7 @@ npm run test:browser     # full journey in a real browser, against the build
 
 Both must pass. CI runs the same commands on Node 22, 24, and 26, plus the database migrations against PostgreSQL 17 and a dependency audit. It also runs the browser journey in Firefox and WebKit (closest to Safari): install one with `npx playwright install firefox` and run it with `FLOW_TEST_BROWSER=firefox npm run test:browser`. Playwright's WebKit for Windows has no WebRTC, so try WebKit on macOS or Linux, or leave it to CI. `main` only accepts changes through a pull request whose checks are green.
 
-If you change the database, add a new numbered file in `sql/` (never edit an applied one), make it safe to run twice, and extend `scripts/sql-integration.test.cjs`.
+If you change the database, add a new numbered file in `sql/` (never edit an applied one), make it safe to run twice, make the same change in `sql/install.sql`, and extend `scripts/sql-integration.test.cjs`. `npm run test:db` fails if a new install and a migrated database differ.
 
 ## Merging and releasing (maintainers)
 
