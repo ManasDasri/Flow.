@@ -189,6 +189,13 @@ test('likely email typos are caught, and nothing else is', async () => {
     assert(looksLikeEmail('a.b+c@example.co') && !looksLikeEmail('abc@gmail') && !looksLikeEmail('a b@x.com') && !looksLikeEmail('@x.com'));
 });
 
+test('a quiet board suggests eight this evening, or tomorrow when it is late', async () => {
+    const source = compile('src/client/modules/board-options.ts');
+    const { nextEvening } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+    assert.deepEqual(nextEvening(new Date(2026, 11, 31, 18, 59)), new Date(2026, 11, 31, 20, 0));
+    assert.deepEqual(nextEvening(new Date(2026, 11, 31, 19, 0)), new Date(2027, 0, 1, 20, 0));
+});
+
 test('error reports keep where it broke and drop anything personal', async () => {
     const source = compile('src/client/modules/error-report.ts');
     const { describeError } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));

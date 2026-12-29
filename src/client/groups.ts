@@ -1,7 +1,7 @@
 // Study-groups board page. Readable by anyone; joining and hosting need an account.
 import { byId } from './dom';
 import type { GroupDetails, OpenRoom, PlannedGroup } from './types';
-import { fetchOpenRooms, fetchPlanned, fetchMyPlans, takeSeat, planGroup, cancelPlan, setGoing, report, statusOf, hostedBy, watchBoard, labelOf, SUBJECTS, CAMERAS, VIBES } from './modules/board';
+import { fetchOpenRooms, fetchPlanned, fetchMyPlans, takeSeat, planGroup, cancelPlan, setGoing, report, statusOf, hostedBy, watchBoard, labelOf, nextEvening, SUBJECTS, CAMERAS, VIBES } from './modules/board';
 import { getMyProfile } from './modules/profile';
 import { loadUser } from './modules/session';
 import { showLoader, hideLoader, leaveWithLoader } from './loader';
@@ -124,7 +124,22 @@ const sleepySun = () => {
     scene.setAttribute('aria-hidden', 'true');
     return scene;
 };
-const empty = (title: string, text: string) => el('li', { className: 'group-empty' }, sleepySun(), el('strong', { textContent: title }), el('span', { textContent: text }));
+const empty = (title: string, text: string, ...actions: HTMLElement[]) => el('li', { className: 'group-empty' }, sleepySun(), el('strong', { textContent: title }), el('span', { textContent: text }), ...actions);
+
+// Nothing on the board at all: offer to put the first group on it, with the time already filled in.
+function hostEvening() {
+    if (!user) return el('a', { className: 'btn', href: '/start.html', textContent: 'Set up your space to host one' });
+    const start = nextEvening();
+    const button = el('button', { className: 'btn btn-primary', type: 'button', textContent: start.getDate() === new Date().getDate() ? 'Host one tonight' : 'Host one tomorrow night' });
+    button.addEventListener('click', () => {
+        startInput.value = forInput(start);
+        form.querySelector<HTMLInputElement>('input[value="later"]')!.checked = true;
+        form.dispatchEvent(new Event('change'));
+        byId<HTMLInputElement>('host-topic').focus();
+    });
+    return button;
+}
+const openSection = byId('board-list').closest('section')!, plannedSection = byId('planned-list').closest('section')!;
 
 function render() {
     const open = rooms.filter(matches), upcoming = plans.filter(matches);
@@ -133,9 +148,14 @@ function render() {
     byId('planned-count').textContent = String(upcoming.length);
     byId('board-list').replaceChildren(...open.map(roomCard));
     byId('planned-list').replaceChildren(...upcoming.map(planCard));
-    if (!open.length) byId('board-list').append(filtered
-        ? empty('Nothing open matches that.', 'Clear the search, or host one yourself.')
-        : empty('No groups are open right now.', 'Host one and it shows up here, or see what’s coming up below.'));
+    // With nothing open, what's coming up goes first. With nothing planned either, one invitation stands in for both lists.
+    const quiet = !open.length && !filtered;
+    const first = quiet && upcoming.length ? plannedSection : openSection;
+    if (first.previousElementSibling) first.parentElement!.prepend(first);
+    plannedSection.hidden = quiet && !upcoming.length;
+    if (!open.length) byId('board-list').append(filtered ? empty('Nothing open matches that.', 'Clear the search, or host one yourself.')
+        : upcoming.length ? empty('No groups are open right now.', 'Say you’re in for one that’s coming up, or host your own.')
+        : empty('The board is clear.', 'Pick a time and people studying the same thing can say they’re in.', hostEvening()));
     if (!upcoming.length) byId('planned-list').append(empty(filtered ? 'Nothing planned matches that.' : 'Nothing is planned yet.', 'Pick “Later” when you host to put a time on the board.'));
 }
 
@@ -175,16 +195,18 @@ byId('find-seat').addEventListener('click', () => {
 
 const form = byId<HTMLFormElement>('host-form');
 const startInput = byId<HTMLInputElement>('host-start');
+// Local time, as datetime-local expects.
+const forInput = (date: Date) => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 const later = () => (form.elements.namedItem('when') as RadioNodeList).value === 'later';
 form.addEventListener('change', () => {
     startInput.classList.toggle('hidden', !later());
     byId('host-submit').textContent = later() ? 'Put it on the board' : 'Open a room';
     byId('host-note').textContent = later() ? 'It appears under “Coming up”. Come back at start time and press Start now to open the room.' : 'You’ll land in a new room that’s already listed here. It leaves the board when you leave the room.';
     if (later() && !startInput.value) {
-        // Default to a full hour at least half an hour away, in local time, as datetime-local expects.
+        // Default to a full hour at least half an hour away.
         const next = new Date(Date.now() + 90 * 60000);
         next.setMinutes(0, 0, 0);
-        startInput.value = new Date(next.getTime() - next.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+        startInput.value = forInput(next);
     }
 });
 form.addEventListener('submit', async event => {

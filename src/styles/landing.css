@@ -43,8 +43,6 @@ html { scroll-behavior: smooth; scroll-padding-top: 24px; }
 .site-nav nav a:hover { text-decoration: underline; text-decoration-color: var(--sun); text-decoration-thickness: 2px; }
 .site-nav-actions { display: flex; align-items: center; gap: 20px; margin-left: auto; }
 .site-nav .github-star { color: var(--text); }
-.site-nav nav a { display: inline-flex; align-items: center; gap: 7px; }
-.site-nav nav a svg { opacity: .65; }
 .live-groups svg { opacity: .7; }
 .live-groups.live svg { display: none; }
 .live-groups.live::before { animation: live 2.4s ease-in-out infinite; }
@@ -132,14 +130,6 @@ html { scroll-behavior: smooth; scroll-padding-top: 24px; }
 .callout span { color: var(--text-2); font-size: .86rem; line-height: 1.5; }
 /* With nothing lit, the note sits centred at the foot of the room. */
 .whole-room .callout { left: 50%; top: auto; bottom: 8%; translate: -50% 0; width: min(420px, 60%); }
-
-/* Three steps, read top to bottom, beside their headline instead of under it. */
-.how { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 48px clamp(32px, 6vw, 96px); }
-.steps { display: grid; gap: 32px; list-style: none; counter-reset: step; }
-.steps li { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr); counter-increment: step; }
-.steps li::before { content: counter(step); grid-row: span 2; color: var(--primary); font-size: 3.4rem; font-weight: 800; font-family: var(--font-display); line-height: .9; }
-.steps h3 { font-size: 1.5rem; }
-.steps p { margin-top: 6px; }
 
 .atmospheres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 48px; }
 .atmospheres p { max-width: 42ch; margin-top: 24px; }
@@ -243,7 +233,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 24px; }
     .landing { --horizon: 36svh; --sun-x: 70%; }
     .site-nav nav { display: none; }
     .hero { grid-template-columns: minmax(0, 1fr); }
-    .how, .atmospheres, .open { grid-template-columns: minmax(0, 1fr); }
+    .atmospheres, .open { grid-template-columns: minmax(0, 1fr); }
     .dusk { grid-template-columns: minmax(0, 1fr); }
     .dusk-links { order: -1; justify-self: start; grid-template-columns: repeat(4, max-content); padding-bottom: 8px; }
     .shot { width: 100%; }
