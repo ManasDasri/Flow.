@@ -10,18 +10,14 @@ const repo = 'https://github.com/ManasDasri/Flow-study';
 // Each stop on the tour: chip label, icon, title, text, which still to show (the room, or with Chat or
 // Sound open), and the spotlight as left, top, width, height in % of it. No spot lights the whole room.
 const features = [
-    ['Shared sun', 'sun', 'One sun for everyone', 'Start a focus block and the sun starts sinking for the whole room. When it sets, everyone takes a break, with a longer one after every fourth block.', '', '0.5 10 21 70'],
+    ['Shared sun', 'sun', 'One sun for everyone', 'Start a focus block and the sun starts sinking for the whole room. When it sets, everyone takes a break, with a longer one after every fourth block. Blocks are twenty-five minutes until you change them.', '', '0.5 10 21 70'],
+    ['Invite', 'hash', 'One link gets everyone in', 'A new room comes with a six-character code. Share the link; your friends open it, sign in, and land in the same room. Add a PIN to keep it private.', '', '0.8 1 20 6'],
     ['Video call', 'video', 'Your group on camera, encrypted', 'Video and voice go directly between browsers and are encrypted. Flow’s servers never see or store them.', '', '22.5 32 50 46'],
     ['Tasks', 'tasks', 'A task list you finish together', 'Add goals for the session, give them to people, and watch the room’s progress fill in.', '', '75.5 9 23 40'],
     ['Chat and AI', 'chat', 'Chat, with a study assistant', 'Message the room, or start with /ai to ask a question without leaving.', 'chat', '75.5 16 23 33'],
     ['Sound', 'headphones', 'Sound for concentration', 'Rain, ocean, a fireplace, wind, a quiet night. Or share a YouTube or Spotify link.', 'sound', '75.5 9 23 46'],
     ['Study groups', 'users', 'Open study groups', 'List your room on the board and people studying the same thing can take a seat. Groups hold two to six.', '', '']
 ] as const;
-const steps = [
-    ['Create a room', 'You get a six-character code. Add a PIN if you want the room private.'],
-    ['Share the link', 'Your friends open it, sign in, and land in the same room.'],
-    ['Start the timer', 'Twenty-five minutes of focus, then a break. Change the lengths whenever you need to.']
-];
 ---
 <Page page="home" bodyClass="landing">
 
@@ -32,10 +28,10 @@ const steps = [
     <header class="site-nav">
         <a href="/" class="brand" aria-label="Flow home">flow<i></i></a>
         <nav aria-label="Main">
-            <a href="#room"><Icon name="window" size={16} />What’s inside</a>
-            <a href="/groups.html"><Icon name="users" size={16} />Study groups</a>
-            <a href="/docs.html"><Icon name="book" size={16} />Docs</a>
-            <a href="#open-source"><Icon name="github" size={16} />Open source</a>
+            <a href="#room">What’s inside</a>
+            <a href="/groups.html">Study groups</a>
+            <a href="/docs.html">Docs</a>
+            <a href="#open-source">Open source</a>
         </nav>
         <div class="site-nav-actions">
             <GitHubStar label="Star" />
@@ -93,13 +89,6 @@ const steps = [
             </div>
         </section>
 
-        <section id="how" class="band how">
-            <h2>From a link to your first focus block.</h2>
-            <ol class="steps">
-                {steps.map(([name, text]) => <li><h3>{name}</h3><p>{text}</p></li>)}
-            </ol>
-        </section>
-
         <section id="open-source" class="band open">
             <div class="open-copy">
                 <h2>Open source, start to finish.</h2>
@@ -133,7 +122,7 @@ const steps = [
             <nav class="dusk-links" aria-label="Footer">
                 <a href="/groups.html"><Icon name="users" size={16} />Study groups</a>
                 <a href="/docs.html"><Icon name="book" size={16} />Docs</a>
-                <a href="#how"><Icon name="route" size={16} />How it works</a>
+                <a href="#room"><Icon name="route" size={16} />How it works</a>
                 <a href="/login.html" data-home-when-signed-in><Icon name="logIn" size={16} class="i-out" /><Icon name="house" size={16} class="i-home" /><span class="link-label">Log in</span></a>
                 <a href={repo} target="_blank" rel="noopener noreferrer"><Icon name="github" size={16} />Source</a>
                 <a href={repo + '/issues'} target="_blank" rel="noopener noreferrer"><Icon name="bug" size={16} />Report an issue</a>
@@ -143,7 +132,7 @@ const steps = [
         </div>
         <div class="ground">
             <span>© {new Date().getFullYear()} Flow</span>
-            <p class="credit">Built by <a href="https://algorithmicbit.tech" target="_blank" rel="noopener" class="scribble">Manas<svg viewBox="0 0 120 44" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M10 27C5 13 38 5 68 6s48 8 44 21-36 15-62 13S2 33 9 21 52 5 94 11" /></svg></a> with <Icon name="heart" size={15} class="heart" /><span class="visually-hidden">love</span> and a lot of coffee</p>
+            <p class="credit">Built by <a href="https://nyxenn.xyz" target="_blank" rel="noopener" class="scribble">Manas<svg viewBox="0 0 120 44" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M10 27C5 13 38 5 68 6s48 8 44 21-36 15-62 13S2 33 9 21 52 5 94 11" /></svg></a> with <Icon name="heart" size={15} class="heart" /><span class="visually-hidden">love</span> and a lot of coffee</p>
         </div>
     </footer>
     <script>import '../client/landing';</script>

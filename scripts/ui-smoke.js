@@ -92,6 +92,8 @@ async (page) => {
     assert(await page.evaluate(() => document.getElementById('room-shot').src.endsWith('/rooms/daylight-chat.webp') && document.querySelector('.spot').style.left === '75.5%'
         && document.getElementById('tour-name').textContent === 'Chat, with a study assistant'), 'The tour opens Chat in the current sky, spotlights it, and explains it');
     assert(await page.evaluate(async () => { const image = new Image(); image.src = '/rooms/daylight-chat.webp'; await image.decode(); return image.naturalWidth === 1600; }), 'Every tour still is served and decodes');
+    await page.getByRole('button', { name: 'Invite', exact: true }).click();
+    assert(await page.evaluate(() => document.getElementById('tour-text').textContent.includes('six-character code')), 'The tour says how friends get in');
     // The browser's bars follow the sky: its top colour, at once, and again on the next visit.
     const themeColor = () => page.locator('meta[name="theme-color"]').getAttribute('content');
     assert(await themeColor() === 'rgb(127, 187, 230)', 'The theme colour should follow the chosen sky, not stay fixed');
@@ -1320,6 +1322,12 @@ async (page) => {
     await page.locator('.group-empty').first().waitFor();
     for (const width of [1440, 390, 320]) { await page.setViewportSize({ width, height: 900 }); await fitsViewport(); }
     await page.setViewportSize({ width: 1440, height: 1000 });
+    // An empty board is one invitation, not two empty lists: it fills in an evening and puts you in the topic field.
+    assert(await page.locator('.group-empty').count() - await page.locator('[hidden] .group-empty').count() === 1, 'An empty board shows a single invitation');
+    await page.getByRole('button', { name: /^Host one (tonight|tomorrow night)$/ }).click();
+    assert(await page.getByLabel('Later').isChecked() && (await page.locator('#host-start').inputValue()).endsWith('T20:00') && await page.locator('#host-submit').innerText() === 'Put it on the board'
+        && await page.evaluate(() => document.activeElement.id === 'host-topic'), 'Hosting from an empty board starts with the time filled in');
+    await page.getByLabel('Now', { exact: true }).check();
     await page.getByRole('button', { name: 'Open a room', exact: true }).click();
     assert(new URL(page.url()).pathname === '/groups.html', 'Hosting needs a topic');
     await page.getByLabel('What are you studying?').fill('<b>Linear algebra</b> problem set');
@@ -1577,6 +1585,14 @@ async (page) => {
     assert(await page.evaluate(() => { const plan = window.__fixture.tables.planned_groups.at(-1); return plan.host_id === 'test-user' && plan.host_name === 'Alex' && new Date(plan.starts_at) > new Date(); }), 'A planned group should be saved with a future start');
     assert(await page.getByRole('button', { name: 'Start now', exact: true }).isDisabled(), 'A plan cannot be started long before its time');
     assert(await page.locator('.group b, .group img').count() === 0, 'Group topics must stay inert');
+    // With nothing open, what's coming up moves to the top; it goes back once a group opens.
+    const boardWith = async open => {
+        await page.evaluate(rows => { window.__open ??= window.__fixture.tables.open_rooms; window.__fixture.tables.open_rooms = rows ? window.__open : []; window.__fixture.board['broadcast:changed'](); }, open);
+        await page.waitForFunction(rows => document.querySelector('.board section h2').id === (rows ? 'open-heading' : 'planned-heading'), open);
+    };
+    await boardWith(false);
+    await page.screenshot({ path: 'output/playwright/groups-planned-first.png' });
+    await boardWith(true);
     await page.getByRole('button', { name: 'Find me a seat', exact: true }).click();
     await page.waitForURL(url => url.pathname === '/room.html' && url.searchParams.get('room') === 'FOCUS6');
     await visible('#app');
