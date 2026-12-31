@@ -13,7 +13,7 @@ let lastTimer: TimerState | null = null;
 export const isAway = () => away;
 const focusRunning = () => !!lastTimer?.isRunning && lastTimer.mode === 'focus';
 const awayStatus = () => awayCopy(true, focusRunning()).status;
-export function updateAwayButton() {
+function updateAwayButton() {
     const button = byId<HTMLButtonElement>('toggle-away');
     const copy = awayCopy(away, focusRunning());
     button.setAttribute('aria-pressed', String(away));

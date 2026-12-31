@@ -6,7 +6,7 @@ const KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || (defaults as { captchaS
 const SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
 // Seam for the browser tests and `npm run dev:demo`: scripts/supabase-fixture.js defines window.turnstile first.
-export const captchaOn = !!KEY || !!window.turnstile;
+const captchaOn = !!KEY || !!window.turnstile;
 
 export const CAPTCHA_MSG = 'The security check didn’t go through. Check your connection, then try again.';
 export const isCaptchaError = (error?: { code?: string; message?: string } | null) =>

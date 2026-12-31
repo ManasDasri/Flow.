@@ -67,7 +67,7 @@ function applyHost(state: HostState) {
 
 // The timer belongs to whoever hosts now. Everyone else sees the controls dimmed, with a note saying who runs it.
 const TIMER_CONTROLS = '#timer-toggle-btn, #timer-reset-btn, .timer-modes .mode-btn, #setting-focus-duration, #setting-short-break-duration, #setting-long-break-duration, #setting-auto-advance';
-export function applyTimerControl() {
+function applyTimerControl() {
     const runs = here.isHost || here.isActing;
     setRunsTimer(runs);
     document.body.classList.toggle('runs-timer', runs);

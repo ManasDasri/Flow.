@@ -25,7 +25,6 @@ let state: TimerState = {
 // Only the current host (or stand-in) changes the timer; the database refuses anyone else (sql/018).
 let runs = false;
 export const setRunsTimer = (yes: boolean) => { runs = yes; };
-export const runsTimer = () => runs;
 
 let timerInterval: ReturnType<typeof setInterval> | null = null;
 let deadline = 0;

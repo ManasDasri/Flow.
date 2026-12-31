@@ -109,7 +109,7 @@ export const removeTile = (userId: string) => {
 
 // Pinning is your own view only: the pinned tile takes the stage and the others become a row of small tiles.
 let pinnedId: string | null = null;
-export function pinTile(userId: string | null) {
+function pinTile(userId: string | null) {
     pinnedId = userId;
     document.querySelectorAll<HTMLElement>('#video-grid .video-wrapper').forEach(wrapper => {
         const pinned = !!userId && wrapper.id === `video-wrapper-${userId}`;

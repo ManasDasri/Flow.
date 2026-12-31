@@ -118,7 +118,7 @@ export const peerNeedsCall = (userId: string) => {
 };
 
 // A new network leaves calls on the old address; an ICE restart moves them over. handleSignal sorts out both sides sending it.
-export const restartCall = (userId: string) => {
+const restartCall = (userId: string) => {
     const pc = peers[userId];
     if (!pc || pc.connectionState === 'closed') return;
     pc.restartIce();

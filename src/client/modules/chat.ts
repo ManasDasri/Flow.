@@ -70,7 +70,7 @@ function stamp(at: Date) {
 }
 
 // A line in the chat that only this person sees: reminders are theirs, not the room's.
-export function showLocalNote(text: string) {
+function showLocalNote(text: string) {
     const div = document.createElement('div');
     div.className = 'chat-message local-note';
     const name = Object.assign(document.createElement('div'), { className: 'message-sender', textContent: 'Only you can see this' });

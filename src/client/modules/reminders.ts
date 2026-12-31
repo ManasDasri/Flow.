@@ -56,7 +56,7 @@ export function addReminder(request: ReminderRequest): Reminder | null {
     return reminder;
 }
 
-export const cancelReminder = (id: string) => remove(id);
+const cancelReminder = (id: string) => remove(id);
 
 // The room's timer reached a break or a focus block.
 export function timerReached(trigger: Trigger) {

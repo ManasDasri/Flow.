@@ -1,14 +1,10 @@
 // The ways in that leave Flow and come back: GitHub, Google and the verification email. All finish through completeSignIn().
-import defaults from '../../../supabase.config.json';
 import supabase from './supabase';
 import { markSignedIn } from './session';
 import { saveDisplayName } from './profile';
 import { read, write } from './storage';
 
 type Provider = 'github' | 'google';
-const KNOWN: readonly string[] = ['github', 'google'];
-// Only the providers switched on for this Supabase project (Authentication → Sign In / Providers).
-export const PROVIDERS = ((defaults as { oauthProviders?: string[] }).oauthProviders ?? []).filter((p): p is Provider => KNOWN.includes(p));
 
 // An invite survives a sign-up that finishes elsewhere (the email may be opened in another tab).
 const INVITE = 'flow_invite_room';
@@ -18,7 +14,7 @@ export function rememberInvite() {
     write(INVITE, room || null); // storage blocked: the invite is lost, Home still works
 }
 
-export async function continueWith(provider: Provider) {
+async function continueWith(provider: Provider) {
     // Only the invite survives the round trip; nothing else rides along in the address.
     const room = new URLSearchParams(location.search).get('room');
     const back = new URL('/login.html', location.origin);

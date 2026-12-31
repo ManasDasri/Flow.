@@ -12,8 +12,8 @@ export function escapeHTML(str: unknown) {
 }
 
 // Players are only ever pointed at these two addresses, with the pasted link's id appended.
-export const YOUTUBE_EMBED = 'https://www.youtube.com/embed/';
-export const SPOTIFY_EMBED = 'https://open.spotify.com/embed/';
+const YOUTUBE_EMBED = 'https://www.youtube.com/embed/';
+const SPOTIFY_EMBED = 'https://open.spotify.com/embed/';
 
 // True only for a URL that is one of the two official embed players.
 export function isEmbedUrl(value: string) {

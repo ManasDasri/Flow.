@@ -10,7 +10,7 @@ const PLANNED = 'id, host_id, host_name, topic, subject, camera, vibe, seats, st
 
 // A listing is live while its room checks in (every 45 s) or its host is away; the database still shows hosts their expired ones.
 const LIVE_FOR_MS = 2 * 60 * 1000;
-export const isLive = (room: Pick<OpenRoom, 'last_seen' | 'away_until'>, now = Date.now()) =>
+const isLive = (room: Pick<OpenRoom, 'last_seen' | 'away_until'>, now = Date.now()) =>
     now - new Date(room.last_seen).getTime() < LIVE_FOR_MS || (!!room.away_until && new Date(room.away_until).getTime() > now);
 
 // Who is hosting, for the board: the host, someone standing in, or nobody yet.
