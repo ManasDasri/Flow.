@@ -1,5 +1,4 @@
-// What the room page's parts share about the room you're in. One object, so every
-// module reads the same values and none keeps a stale copy.
+// What the room page's parts share about the room. One object, so no module keeps a stale copy.
 import type { Participants } from '../types';
 
 export const here = {

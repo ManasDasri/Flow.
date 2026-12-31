@@ -1,12 +1,4 @@
-// Email verification. Arriving from sign-up, the page says where the link went and
-// can send it again. Arriving from the link in the email (?token_hash=…), it asks
-// for one tap before confirming: email scanners that open links can't use up the
-// token, and a link someone else sent can't quietly sign this browser into their
-// account. The account is named once confirmed, and the name typed during setup is
-// only saved to it when it is the address this browser signed up with.
-// Forgot password runs through the same page: ?forgot asks for the address, and
-// the reset email's link (?token_hash=…&type=recovery) gets the same one tap
-// before the person chooses a new password.
+// Email verification and password resets. A link asks for one tap first, so scanners can't use its token and strangers can't sign you in.
 import type { User } from '@supabase/supabase-js';
 import { byId } from './dom';
 import supabase from './modules/supabase';
@@ -47,8 +39,7 @@ async function resend(email: string, button: HTMLButtonElement, kind: 'signup' |
     return true;
 }
 
-// Uses a link's single-use token. A dropped connection is not an expired link: the
-// token is still good, so the page says so and the same tap works again.
+// Uses a link's single-use token. After a dropped connection it is still good, so the page says so and the same tap works.
 const OFFLINE = 'Flow couldn’t be reached. Check your connection, then tap again: your link still works.';
 async function useToken(tokenHash: string, type: 'email' | 'signup' | 'recovery'): Promise<User | 'offline' | null> {
     try {

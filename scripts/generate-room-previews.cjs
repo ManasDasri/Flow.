@@ -1,5 +1,4 @@
-// One room still per sky for the landing page, so the preview wears whatever sky you picked.
-//   npm run build && npm run previews:rooms
+// One room still per sky for the landing page: npm run build && npm run previews:rooms
 const { chromium } = require('playwright');
 const { once } = require('node:events');
 const { mkdirSync, readFileSync, rmSync } = require('node:fs');

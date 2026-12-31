@@ -1,12 +1,4 @@
-// A real group session, end to end: real browsers (fake cameras), real Supabase Realtime,
-// the real database. Run against the load-test project only (see README.md), with a build
-// of the site pointed at it:
-//
-//   node scripts/load/group-check.cjs
-//
-// One host starts the timer, two people join mid-block, tasks and statuses change, a short
-// block ends with everyone there, and the host steps away. It reports whether every clock
-// agreed and kept running, any false "left" notes, and how long newcomers took to appear.
+// A real group session end to end, on the load-test project only (see README.md): node scripts/load/group-check.cjs
 const { chromium } = require('playwright');
 const config = require('../../supabase.config.json');
 
@@ -168,8 +160,7 @@ async function appears(who, whom, since) {
             step('The stand-in pauses it for everyone', !(await clock(other.page)).running);
         }
 
-        // Nobody was ever said to have left while they were there. (The host really did leave
-        // when stepping away, so a note about the host after that is true.)
+        // Nobody was said to have left while they were there. The host really did, so a note about them after that is true.
         const leftNotes = await Promise.all([b, c].map(p => p.page.evaluate(() => [...(document.getElementById('notify')?.textContent ?? '').matchAll(/(Load \d{4}|Someone) left the room/g)].map(m => m[1]))));
         const stayed = ['Load 0002', 'Load 0003'];
         const falseOnes = leftNotes.flat().filter(name => stayed.includes(name));

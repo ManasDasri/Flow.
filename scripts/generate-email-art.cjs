@@ -1,7 +1,4 @@
-// The two pictures at the top of Flow's auth emails, the same scene as the landing page's footer:
-// the wordmark in silhouette on the horizon, its dot the sun (sign-up) or the moon (password reset).
-// Email clients can't be trusted with web fonts or gradients, so the scene ships as an image.
-//   npm run art:email   (writes public/email/*.jpg, served from the site the emails link to)
+// The pictures in Flow's auth emails, as images since email clients can't be trusted with web fonts: npm run art:email
 const { chromium } = require('playwright');
 const { mkdirSync, readFileSync } = require('node:fs');
 const { resolve } = require('node:path');

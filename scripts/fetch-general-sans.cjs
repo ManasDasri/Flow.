@@ -1,7 +1,4 @@
-// General Sans (headlines and the clock) comes from Fontshare under the ITF Free Font License.
-// The license allows self-hosting it on Flow but not redistributing it through a public
-// repository, so the file is downloaded at build time instead of committed (it is gitignored).
-// If the download fails the build carries on and headlines fall back to Bricolage.
+// General Sans may be self-hosted but not redistributed, so it is downloaded at build time. Without it, Bricolage takes over.
 const { existsSync, mkdirSync, writeFileSync } = require('node:fs');
 const { dirname, resolve } = require('node:path');
 

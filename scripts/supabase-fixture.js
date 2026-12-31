@@ -1,9 +1,6 @@
-// In-browser stand-in for the Supabase SDK. Used by the browser tests and by
-// `npm run dev:demo`, which runs the whole app offline with one fake account.
-// It is never part of a production build.
+// In-browser stand-in for the Supabase SDK, for the browser tests and `npm run dev:demo`. Never part of a production build.
 
-// Cloudflare Turnstile stand-in: hands out single-use tokens. With sessionStorage
-// 'captcha-fail' set, the check fails, as when Cloudflare is blocked or offline.
+// Cloudflare Turnstile stand-in with single-use tokens. sessionStorage 'captcha-fail' makes the check fail.
 window.turnstile = { issued: [], used: [],
     render(box, options) { this.options = options; this.issue(); return 'widget'; },
     reset() { this.issue(); },

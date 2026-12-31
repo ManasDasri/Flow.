@@ -6,8 +6,7 @@ import type { Database } from '../types';
 const url = import.meta.env.PUBLIC_SUPABASE_URL || defaults.url;
 const key = import.meta.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY || defaults.publishableKey;
 
-// Seam for the browser tests and `npm run dev:demo`: scripts/supabase-fixture.js
-// defines window.supabase before this module loads. Production never does.
+// Seam for the browser tests and `npm run dev:demo`: scripts/supabase-fixture.js defines window.supabase first.
 const create = window.supabase?.createClient ?? createClient;
 
 const supabase: SupabaseClient<Database> = create<Database>(url, key, {

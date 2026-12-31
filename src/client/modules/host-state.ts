@@ -1,6 +1,4 @@
-// Who hosts a room, what to tell people when that changes, and how the personal
-// "be right back" state reads. Decisions only: no database, no DOM, so each one is
-// unit-tested (scripts/host-state.test.cjs) and room.ts just carries them out.
+// Who hosts a room, and what to say when that changes. Decisions only, no database or DOM, so each one is unit-tested.
 
 export interface HostState {
     hostId: string; // whoever hosts right now: the host, someone standing in, or nobody
@@ -22,8 +20,7 @@ export function resolveHost(row: RoomRow, me: string | undefined): HostState {
     };
 }
 
-// What changed, in words. `note` goes in the notification list; `toast` is shown
-// too when it concerns us; `becameHost` means the board listing may now be ours.
+// What changed, in words: `note` for the list, `toast` when it concerns us, `becameHost` when the board listing may be ours.
 export function hostChangeNote(before: HostState, after: HostState, who: string): { note: string; toast?: string; becameHost?: boolean } | null {
     if (before.hostId === after.hostId && before.hostAway === after.hostAway) return null;
     if (after.isActing) return { note: 'You’re the room host for now.', toast: 'You’re the room host for now. The host gets the role back when they return.' };

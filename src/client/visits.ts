@@ -1,8 +1,6 @@
 import defaults from '../../supabase.config.json';
 
-// Flow's own visit count (sql/020), read on /stats. A random id kept in this browser, not a
-// cookie; no IP address, and only the page's name, never its address or room code.
-// Only the hosted site counts, like analytics.ts. Blocked storage counts nothing.
+// Flow's own visit count (sql/020), hosted site only: a random id in this browser and the page's name. No cookie, IP address or room code.
 export function visitorId(): string | null {
     try {
         let id = localStorage.getItem('flow_visitor');

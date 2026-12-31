@@ -1,7 +1,4 @@
-// A small, safe subset of Markdown for chat: paragraphs, numbered and bulleted
-// lists, **bold**, *italic*, `code`, code blocks, and links to http(s) sites.
-// Everything is built as DOM nodes with text set as text, never parsed as HTML,
-// so a message (from the assistant or from anyone in the room) cannot inject markup.
+// A small, safe subset of Markdown for chat, built as DOM nodes and never parsed as HTML, so a message can't inject markup.
 const MAX_DEPTH = 3;
 
 function inline(text: string, depth = 0): Node[] {

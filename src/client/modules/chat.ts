@@ -24,20 +24,14 @@ export const initChat = (_roomId: string, user: string, onMessageFromOthers?: (s
     };
 };
 
-// `own` marks a message this browser just sent. Everything else arrives from
-// the room, stamped by the database with who really sent it (`from`). The name
-// shown comes from that stamp, not from what the message says about itself, so
-// nobody can post as someone else or pass their own words off as the assistant's.
-// `at` is when it was sent. Room messages are live (nothing is replayed), so
-// arrival on this clock is accurate, and a sender can't claim a false time.
+// `own` marks a message this browser just sent. For the rest, trust only the database's stamp (`from`), never the name or time claimed.
 export const handleIncomingMessage = (message: unknown, own = false, at = new Date()) => {
     if (!message || typeof message !== 'object' || !('text' in message) || !('sender' in message) || typeof message.text !== 'string' || typeof message.sender !== 'string') return;
     const from = 'from' in message && typeof message.from === 'string' ? message.from : null;
     const claimed = message.sender.slice(0, 80);
     const text = message.text.slice(0, 4000);
     const assistant = claimed === 'AI Assistant';
-    // A stamped sender we can't put a name to gets a neutral label, never the name the message claims.
-    // (A message with no stamp at all can only arrive on servers that have not applied sql/009.)
+    // A sender we can't name gets a neutral label, never the claimed name. (No stamp at all means a server without sql/009.)
     const verified = from ? nameOf?.(from) ?? 'Someone in the room' : undefined;
     const label = own && !assistant ? 'You'
         : assistant ? (own || !from ? 'AI Assistant' : `AI Assistant, asked by ${verified}`)

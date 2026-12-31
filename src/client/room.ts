@@ -43,8 +43,7 @@ const joinBtn = byId<HTMLButtonElement>('join-btn');
 const hostBtn = byId<HTMLButtonElement>('host-btn');
 const lobbyError = byId<HTMLElement>('lobby-error');
 const roomCodeInput = byId<HTMLInputElement>('room-code-input');
-// The code shows as six boxes that fill as you type. The input underneath does the work; the boxes mirror it,
-// including when the code is filled in for you (an invite link, the last room), hence the value setter.
+// The code shows as six boxes that mirror the input underneath, also when it is filled in for you, hence the value setter.
 const codeCells = [...document.querySelectorAll<HTMLElement>('.code-cells span')];
 const paintCode = () => {
     const code = roomCodeInput.value.toUpperCase();
@@ -58,10 +57,7 @@ paintCode();
 const pinInput = byId<HTMLInputElement>('room-pin-input');
 const appContainer = byId<HTMLElement>('app');
 
-// A participant's realtime channel can drop and reconnect on its own (network
-// blips, provider-side churn); closed-to-resubscribed takes a few seconds.
-// Holding a leave past that window lets a rejoin cancel the teardown instead
-// of rebuilding the peer connection and video tile for someone who never left.
+// A dropped channel takes a few seconds to come back; holding a leave this long avoids rebuilding the call of someone who never left.
 const LEAVE_GRACE_MS = 18000;
 // Someone who said goodbye, or has gone silent with a dead connection, is not coming back from a blip.
 const CERTAIN_LEAVE_MS = 4000;
@@ -101,8 +97,7 @@ function showLobbyError(message: string, action?: { label: string; run: () => vo
     }
     lobbyError.classList.remove('hidden');
 }
-// Our link to the room coming back after a drop usually means the network changed under us
-// (another Wi-Fi, a sleeping laptop), so the calls are moved over too, not left on the old one.
+// A dropped link to the room usually means the network changed, so the calls are moved over too.
 let wasSubscribed = false, droppedSince = false;
 function connectionStatus(status: string) {
     if (status === 'SUBSCRIBED') { if (wasSubscribed && droppedSince) restartCalls(); wasSubscribed = true; droppedSince = false; }
@@ -132,8 +127,7 @@ const inviteUrl = () => {
 
 // ── Lobby ──────────────────────────────────────────────────────────────────
 
-// New accounts name themselves once, before choosing a room. The flag saves a
-// profile read on every later visit; the room still reads the saved name on join.
+// New accounts name themselves once, before choosing a room. The flag saves a profile read on later visits.
 async function firstRunName(userId: string) {
     if (read('flow_named') || await hasDisplayName(userId)) {
         write('flow_named', '1');
@@ -170,8 +164,7 @@ async function firstRunName(userId: string) {
     });
 }
 
-// Creates a room and walks into it. With `open`, the new room is also listed on
-// the study-groups board; such a room never has a PIN.
+// Creates a room and walks into it. With `open` it is also listed on the study-groups board, and never has a PIN.
 async function createRoom(open?: Omit<GroupDetails, 'host_name'> & { planId?: string }) {
     if (here.busy) return;
     setFromBoard(!!open);
@@ -296,8 +289,7 @@ async function joinRoom() {
 // What the timer callback remembers between ticks (enterRoom).
 let lastPhase = '';
 let lastMode = '';
-// On a break the room exhales (CSS keys off body[data-timer]) and chat comes forward. When focus
-// starts again, the tab you had goes back, unless you picked one yourself during the break.
+// On a break the room exhales (CSS uses body[data-timer]) and chat comes forward; your tab returns with focus unless you picked one.
 let resting = false;
 let tabBeforeBreak = '';
 let switchingForBreak = false;
@@ -329,8 +321,7 @@ async function enterRoom(roomId: string, roomCode: string, mediaReady = false) {
     write('flow_last_room', roomCode, 'session');
     UI.updateRoomInfo(roomCode, 1);
 
-    // The task list is visible from here, but tasks.ts has no room id until
-    // initTasks() below; adding one in that gap would fail the insert.
+    // The task list is visible, but tasks.ts has no room id until initTasks() below, so adding one now would fail.
     const taskInput = byId<HTMLInputElement>('new-task-input');
     const addTaskBtn = byId<HTMLButtonElement>('add-task-btn');
     taskInput.disabled = addTaskBtn.disabled = true;
@@ -346,8 +337,7 @@ async function enterRoom(roomId: string, roomCode: string, mediaReady = false) {
     if (here.leaving) return;
     showLocalCamera(isVideoActive());
     if (hasAudioTrack()) setToggle(byId<HTMLButtonElement>('toggle-mic'), isMicOn());
-    // The camera can work while the microphone is busy or denied. With no
-    // track to toggle, disable the control instead of leaving a dead button.
+    // The camera can work without a microphone: with no track to toggle, disable the control.
     if (!hasAudioTrack()) {
         const micBtn = byId<HTMLButtonElement>('toggle-mic');
         setToggle(micBtn, false);
@@ -357,12 +347,7 @@ async function enterRoom(roomId: string, roomCode: string, mediaReady = false) {
 
     // People inside their leave grace period are already gone as far as the room is concerned.
     const countPeople = () => UI.updateRoomInfo(roomCode, peopleHere());
-    // One path for every kind of departure: say so at once (chime, a note on the
-    // tile, one fewer in the count), then clear the tile after `grace`.
-    // `unverified` is for a goodbye message, which anyone in the room could send
-    // in someone else's name. It marks the tile at once (harmless, and undone by
-    // that person's next heartbeat) but nothing is torn down while their call is
-    // still connected: a real leaver's call drops within seconds, a faked one doesn't.
+    // Every departure: say so at once, clear the tile after `grace`. `unverified` goodbyes can be faked, so a connected call is kept.
     const partnerLeft = (userId: string, grace: number, unverified = false) => {
         if (!partners[userId]) return;
         if (!(userId in pendingLeaves)) {
@@ -384,11 +369,7 @@ async function enterRoom(roomId: string, roomCode: string, mediaReady = false) {
         pendingLeaves[userId] = setTimeout(finish, grace);
         countPeople();
     };
-    // Last line of defence, for when neither presence nor a goodbye arrives (a
-    // crashed browser, a laptop lid). Silence alone is not enough: a background
-    // tab can go quiet while its call is still up. Silence with no live call is.
-    // ("Not connected" rather than "failed": the reconnect loop below keeps
-    // replacing a failed connection with a fresh one that hasn't failed yet.)
+    // Last resort, when neither presence nor a goodbye arrives: silence with no live call. ("Not connected", as failed ones are replaced.)
     setInterval(() => {
         const now = Date.now();
         Object.keys(partners).forEach(userId => {
@@ -417,9 +398,7 @@ async function enterRoom(roomId: string, roomCode: string, mediaReady = false) {
         onRoomState: state => {
             const users = state.participants || {};
             Object.keys(users).forEach(userId => { lastHeard[userId] = Date.now(); cancelLeave(userId); });
-            // Add and update only. Presence "sync" fires on every track() call,
-            // and a momentarily incomplete snapshot must not read as a
-            // departure; removal belongs to the "leave" event below.
+            // Add and update only: a momentarily incomplete "sync" must not read as a departure, which "leave" below handles.
             Object.keys(users).forEach(userId => {
                 if (userId === getMyUserId()) return;
                 partners[userId] = users[userId];
@@ -473,8 +452,7 @@ async function enterRoom(roomId: string, roomCode: string, mediaReady = false) {
         }
     });
 
-    // Self-healing calls: every few seconds, re-dial anyone we should be connected to but aren't,
-    // judged by whether anything is actually arriving from them (sampleCalls), not just by state.
+    // Self-healing calls: every few seconds, re-dial anyone nothing is arriving from (sampleCalls), whatever the state says.
     setInterval(async () => {
         await sampleCalls();
         Object.keys(partners).forEach(userId => {
@@ -803,9 +781,7 @@ async function start() {
 
     let invited = new URLSearchParams(location.search).get('room')?.toUpperCase() ?? '';
     if (!/^[A-Z0-9]{6}$/.test(invited)) invited = '';
-    // A link to a room that ended in the last 15 minutes says so (sql/022). Any other dead link, or a PIN
-    // room not joined yet, opens a plain Home with the code filled in. Older servers have no check, and a
-    // failed check carries on as an invite; Join still reports what's wrong.
+    // A link to a just-ended room says so (sql/022); other dead links open Home with the code filled in. A failed check is an invite.
     const link = invited ? await supabase.rpc('room_link_status', { p_room_code: invited }).then(({ data }) => data, () => null) : null;
     if (link && link.status !== 'open') {
         history.replaceState(null, '', '/room.html');
@@ -820,7 +796,6 @@ async function start() {
     } else roomCodeInput.value = invited || read('flow_last_room', 'session') || '';
     if (roomCodeInput.value) byId<HTMLInputElement>('show-join').checked = true; // phones: a code waiting means Join is the card you want
     // Arriving from an invite link: say so, and make joining the obvious next step.
-    // The link goes straight on to "Ready to join?" (see the end of start), where the person still chooses.
     if (invited) {
         byId<HTMLElement>('join-heading').textContent = 'You’re invited';
         byId<HTMLElement>('join-hint').textContent = `Room ${invited} is waiting for you. Press Join to go in.`;
@@ -836,8 +811,7 @@ async function start() {
     }));
     on('logout-link', async () => {
         showLoader('Signing you out…');
-        // This browser only. The default signs the account out everywhere, and a tab still in a room
-        // elsewhere then keeps going on its old token but is refused the relay, so its calls never connect.
+        // This browser only: signing out everywhere would cut other tabs' rooms off from the relay.
         try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* Clear the local login even when offline. */ }
         signOutLocally('Signing you out…');
     });
@@ -860,8 +834,7 @@ async function start() {
 
     await firstRunName(user.id);
     setRoomBusy(false);
-    // Only Flow's owner (sql/020) sees the link to /stats; the page itself refuses everyone else too.
-    // The owner's own browsers are left out of the visit count wherever they sign in.
+    // Only Flow's owner (sql/020) sees the link to /stats, and their browsers are left out of the visit count.
     supabase.rpc('is_admin').then(({ data }) => {
         byId('stats-link').hidden = data !== true;
         const visitor = data === true && visitorId();
@@ -869,8 +842,7 @@ async function start() {
     }, () => {});
     showHome(user, { join: code => { roomCodeInput.value = code; pinInput.value = ''; return joinRoom(); }, create: createRoom, showError: showLobbyError });
 
-    // Arriving from the study-groups board: either to host a new group, or with a seat already taken.
-    // Both are one-time notes left by the board page in this tab.
+    // Arriving from the study-groups board, to host a group or with a seat taken: one-time notes left in this tab.
     const hosting = read('flow_host', 'session');
     const seat = read('flow_join', 'session');
     write('flow_host', null, 'session');
@@ -883,9 +855,7 @@ async function start() {
         roomCodeInput.value = seat;
         await joinRoom();
     } else if (invited && previewWanted()) {
-        // An invite link opens its room's "Ready to join?" screen. The room is only joined (join_room) once
-        // the person presses Join now, so a link alone never adds anyone to a room or uses up their attempts.
-        // With that screen turned off, the link only fills in the code.
+        // An invite link opens "Ready to join?" and only joins on Join now, so a link alone never uses a seat or an attempt.
         const name = (await getMyProfile(user.id))?.display_name || user.email.split('@')[0];
         if (await preview(invited, name)) { previewedAlready = true; await joinRoom(); }
         else openModal('join-modal');

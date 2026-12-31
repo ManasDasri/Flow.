@@ -1,6 +1,4 @@
-// Rough style check for a pull request: only the lines it adds, so older code never fails it.
-// Run in CI as `node scripts/pr-style.cjs origin/main`. Problems are reported as GitHub
-// annotations on the exact lines.
+// Style check for the lines a pull request adds, as GitHub annotations: node scripts/pr-style.cjs origin/main
 const { execFileSync } = require('node:child_process');
 
 // [pattern, message, which files] - app code is held to more than command-line scripts.

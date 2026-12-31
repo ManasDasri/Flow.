@@ -22,8 +22,7 @@ let state: TimerState = {
     by: ''
 };
 
-// Only whoever hosts right now (the host, or the stand-in while they're away) changes the
-// timer; the database refuses anyone else (sql/018). Everyone else follows it.
+// Only the current host (or stand-in) changes the timer; the database refuses anyone else (sql/018).
 let runs = false;
 export const setRunsTimer = (yes: boolean) => { runs = yes; };
 export const runsTimer = () => runs;
@@ -55,16 +54,11 @@ export const syncState = (newState: Partial<TimerState> & { from?: unknown }) =>
     if (newState.sessionCount !== undefined && (!Number.isInteger(newState.sessionCount) || newState.sessionCount < 0 || newState.sessionCount > 10000)) return;
     if (newState.autoAdvance !== undefined && typeof newState.autoAdvance !== 'boolean') return;
     if (newState.version !== undefined && (!Number.isInteger(newState.version) || newState.version < 0 || newState.version > Number.MAX_SAFE_INTEGER)) return;
-    // A page already in step only moves forward a little at a time, so nobody can send a huge
-    // version that later honest changes could never beat. A page that has just arrived (version 0)
-    // takes the room's version as it is.
+    // Versions only move forward a little at a time, so nobody can send one too big to beat. A new arrival takes the room's as it is.
     if (newState.version !== undefined && (state.version ?? 0) > 0 && newState.version > (state.version ?? 0) + 1000) return;
-    // Who made it is who sent it: the database stamps `from` with the signed-in account
-    // (room_send); a `by` written into the message is never trusted.
+    // Who made it is the sender the database stamped (`from`), never a `by` written into the message.
     newState.by = typeof newState.from === 'string' ? newState.from.slice(0, 64) : '';
-    // Messages can arrive out of order, and everyone in a room sends the state they have to
-    // someone who arrives. Only a newer version is taken; at the same version the same author's
-    // clock may correct a drift. (A state with no version comes from an older page: as before.)
+    // Messages can arrive out of order, so only a newer version is taken, or the same author's correction. No version: an older page.
     if (newState.version !== undefined) {
         const full = newState.mode !== undefined && newState.isRunning !== undefined;
         const newer = newState.version > (state.version ?? 0) || (newState.version === state.version && (newState.by ?? '') > (state.by ?? ''));
@@ -99,11 +93,7 @@ export const syncState = (newState: Partial<TimerState> & { from?: unknown }) =>
     renderTimer();
 };
 
-// Back in a room after a reload or a sleeping laptop: put its saved timer (sql/017) back,
-// less the time that has passed since it was saved. Someone already in the room will
-// send the live state straight after, which wins. A block that ran out while everyone
-// was away is finished on the next tick, like any other.
-// ponytail: catches up one block at most, and trusts this device's clock against the server's.
+// Restores the saved timer (sql/017) less the time since; a live state from the room wins. ponytail: one block at most, by this clock.
 export function restoreTimer(saved: unknown) {
     if (!saved || typeof saved !== 'object') return;
     const timer = saved as Partial<TimerState> & { at?: string };
@@ -127,8 +117,7 @@ const changed = () => {
 // For the study-groups board: which mode the room is in and, if the clock is running, when it ends.
 export const timerSnapshot = () => ({ timer_mode: state.mode as string, timer_ends_at: state.isRunning ? new Date(deadline).toISOString() : null });
 
-// Brings someone who just arrived in step. Only the person running the timer answers, so a
-// stale copy from anyone else can't reach them.
+// Brings a new arrival in step. Only the person running the timer answers, so no stale copy reaches them.
 export const broadcastCurrentState = () => {
     if (runs) broadcastState();
 };
@@ -197,8 +186,7 @@ const startLocalTick = () => {
             state.timeLeft = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
             renderTimer();
 
-            // Every 30 s whoever made the current state says where it is, so a drifted
-            // clock (a sleeping laptop) catches up. One sender per room, not everyone.
+            // Every 30 s whoever made the current state says where it is, so drifted clocks catch up. One sender per room.
             if (state.timeLeft % 30 === 0 && state.by && state.by === getMyUserId()) {
                 socketUpdateTimer(roomId, 'sync', { timeLeft: state.timeLeft, version: state.version, by: state.by });
             }
@@ -215,11 +203,7 @@ const stopLocalTick = () => {
     }
 };
 
-// Saves the focus time not yet stored. A block that ran to the end is saved as
-// 'focus' and counts as a completed session; time from a block that was paused,
-// switched, or left (or a checkpoint of one still running) is saved as
-// 'focus-partial', which counts toward minutes and streaks but not sessions.
-// With `keepGoing`, the block carries on being timed afterwards.
+// Saves focus time: 'focus' for a finished block (a session), 'focus-partial' otherwise. `keepGoing` carries on timing the block.
 export function saveFocus(kind: 'focus' | 'focus-partial' = 'focus-partial', keepGoing = false) {
     const userId = getMyUserId();
     const completed = finishFocus();
@@ -241,8 +225,7 @@ const handleComplete = () => {
     let title, msg;
 
     if (state.mode === 'focus') {
-        // A completed session needs you there for at least half of it; a shorter stretch
-        // (joined late, or stepped away) still counts toward your minutes.
+        // A completed session needs you there for at least half of it; less still counts toward your minutes.
         saveFocus(blockSeconds() * 2 >= state.duration ? 'focus' : 'focus-partial');
 
         // Every fourth focus block earns the long break.
@@ -261,9 +244,7 @@ const handleComplete = () => {
         msg = autoAdvance() ? 'The next focus block has started.' : 'Ready for your next focus session?';
         setMode('focus', false);
     }
-    // Every browser in the room reaches the end at the same moment. Nothing is sent in between,
-    // so no "paused" can stop anyone.
-    // Everyone's clock moves on by itself; whoever runs the timer makes it the room's next version.
+    // Every browser reaches the end together, so nothing is sent; whoever runs the timer makes it the room's next version.
     if (runs) changed();
     if (autoAdvance()) {
         state.isRunning = true;

@@ -1,6 +1,4 @@
-// Ambient soundscapes, synthesized in the browser: no audio files, nothing
-// streamed, nothing shared. Each scene shapes looping noise with filters and
-// slow modulation so it moves like the real thing instead of sitting as hiss.
+// Ambient soundscapes, synthesized in the browser: looping noise shaped by filters and slow modulation. No audio files.
 export const SOUNDS = [
     ['rain', 'Rain', 'Steady rain with a low rumble behind it.'],
     ['ocean', 'Ocean', 'Waves that swell and pull back every few seconds.'],
@@ -63,14 +61,12 @@ function build(ctx: AudioContext, kind: Sound, out: AudioNode) {
         lfo.start();
         running.push(lfo);
     };
-    // A parameter wandering to a new random level now and then, so it moves like weather or
-    // flame rather than a smooth, regular wave.
+    // Wanders to a new random level now and then, so it moves like weather rather than a regular wave.
     const wander = (target: AudioParam, base: number, depth: number, perSecond: number) => {
         target.value = base;
         scatter(perSecond, at => target.setTargetAtTime(base + (Math.random() * 2 - 1) * depth, at, .3 / perSecond));
     };
-    // Short sounds at random moments, about `perSecond` of them. They're scheduled on the audio
-    // clock up to 1.5 s ahead, so they stay even when the browser slows timers in a background tab.
+    // Short sounds at random moments, scheduled up to 1.5 s ahead so they stay even when a background tab's timers slow.
     const scatter = (perSecond: number, play: (at: number) => void) => {
         let next = ctx.currentTime + .05;
         const fill = () => {
@@ -79,8 +75,7 @@ function build(ctx: AudioContext, kind: Sound, out: AudioNode) {
         fill();
         timers.push(setInterval(fill, 250));
     };
-    // A burst of noise with a sharp start and a fast decay, through a band-pass: a 3 ms burst
-    // is a crackle, 20 ms a raindrop, 45 ms at a narrow band a cricket pulse.
+    // A burst of noise through a band-pass: 3 ms is a crackle, 20 ms a raindrop, 45 ms in a narrow band a cricket.
     const burst = (at: number, seconds: number, level: number, frequency: number, q: number) => {
         const length = Math.max(16, Math.round(ctx.sampleRate * seconds));
         const buffer = ctx.createBuffer(1, length, ctx.sampleRate), data = buffer.getChannelData(0);

@@ -5,8 +5,7 @@ let activeStart: number | null = null;
 const pending = new Map<string, Segment[]>();
 // Stepped away: time stops counting until you're back, whatever the room's clock does.
 let away = false;
-// Time you were present in the room's current focus block, across saves, so a block
-// you were there for most of counts as a session even if you joined late.
+// Time you were present in this focus block, across saves, so being there for most of it counts even if you joined late.
 let blockMs = 0;
 let blockFrom = 0;
 

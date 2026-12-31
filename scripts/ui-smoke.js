@@ -1,5 +1,4 @@
-// Run through browser-ci.cjs, which bundles the real RTC module with fixture signalling.
-// All account, room, and task requests use an in-browser fixture.
+// Run through browser-ci.cjs. All account, room and task requests use an in-browser fixture.
 async (page) => {
     const origin = new URL(page.url()).origin;
     const failures = [];
@@ -13,7 +12,6 @@ async (page) => {
         await page.locator(selector).waitFor({ state: 'visible' });
         if (selector === '#join-modal') await page.waitForFunction(() => !document.getElementById('join-btn').disabled);
     };
-    // Polls briefly: right after a resize, size transitions hold the old layout for a frame.
     // The sky picker: open it, then choose a sky from its grid.
     const pickSky = async (picker, sky) => {
         await picker.click();
@@ -42,19 +40,17 @@ async (page) => {
     }
     await page.setViewportSize({ width: 1440, height: 1000 });
     assert(await page.locator('.intro').isHidden(), 'Reduced motion must skip the opening animation');
-    // An error on the page is reported to /api/errors, without the address's query string.
-    // WebKit hides a beacon's body from Playwright, so the page keeps a copy of what it sent.
+    // A page error is reported without its query string. WebKit hides a beacon's body, so the page keeps a copy of what it sent.
     await page.evaluate(() => { const send = navigator.sendBeacon.bind(navigator); navigator.sendBeacon = (url, body) => { window.__beacon = body; return send(url, body); }; });
     const reported = page.waitForRequest(request => request.url().endsWith('/api/errors') && request.method() === 'POST');
     await page.evaluate(() => setTimeout(() => { throw new Error('Smoke test error'); }));
     const report = JSON.parse((await reported).postData() ?? await page.evaluate(() => window.__beacon.text()));
     assert(report.message.includes('Smoke test error') && report.kind === 'error' && !report.page.includes('?'), 'Browser errors are reported to Flow\'s own endpoint');
-    // Trusted Types: a raw HTML string is refused by the browser itself, so a missed escape cannot become script.
+    // Trusted Types: the browser itself refuses a raw HTML string, so a missed escape can't become script.
     // fixmyslop-ignore[sec/raw-html]: this assignment is the attack; the test passes only when the browser refuses it.
     assert(await page.evaluate(() => { try { document.createElement('div').innerHTML = '<img src=x onerror=alert(1)>'; return false; } catch { return true; } }), 'The page must refuse raw HTML strings (Trusted Types)');
     assert(await page.evaluate(() => { try { document.createElement('script').src = '/elsewhere.js'; return false; } catch { return true; } }), 'Script URLs must go through a policy too');
-    // Installable: Chrome reads the manifest under the real Content-Security-Policy, the installed window opens the room, and each icon is the size it says.
-    // Only Chromium can say how it parsed the manifest (over CDP); elsewhere the linked file is read and checked.
+    // Installable: Chrome says how it parsed the manifest under the real CSP; elsewhere the linked file is read and checked.
     let manifestUrl, manifest;
     if (engine === 'chromium') {
         const cdp = await page.context().newCDPSession(page);
@@ -301,8 +297,7 @@ async (page) => {
     await page.getByRole('button', { name: 'Log in', exact: true }).click();
     await page.locator('#error-message').waitFor({ state: 'visible' });
     assert(!(await page.locator('#login-btn').isDisabled()), 'Login must recover after network failure');
-    // The captcha (on in the fixture, as in Supabase): every request carries a token of its own,
-    // and a refused or missing check says so and can be tried again.
+    // The captcha: every request carries a token of its own, and a refused or missing check says so and can be tried again.
     await page.evaluate(() => { window.__fixture.authFailure = false; window.__fixture.captchaReject = true; });
     await page.getByRole('button', { name: 'Log in', exact: true }).click();
     await page.waitForFunction(() => document.getElementById('error-message').textContent.includes('security check'));
@@ -428,8 +423,7 @@ async (page) => {
     assert(Math.abs(Date.parse('1970-01-01T00:' + (await shown())) - Date.parse('1970-01-01T00:' + before)) <= 2000, 'A one-second difference does not make the clock jump');
     await page.evaluate(({ version, by }) => window.__fixture.handlers['broadcast:timer-updated']({ payload: { action: 'sync', timeLeft: 1200, version, from: by } }), started);
     await page.waitForFunction(() => document.getElementById('time-display').textContent.trim().startsWith('20:'));
-    // A huge jump in version is refused (it would lock the timer against every later change),
-    // and a forged author is ignored: `by` comes from the database-stamped sender.
+    // A huge jump in version is refused, and a forged author ignored: `by` comes from the database-stamped sender.
     await page.evaluate(version => window.__fixture.handlers['broadcast:timer-updated']({ payload: { action: 'sync', mode: 'focus', duration: 1500, timeLeft: 1500, isRunning: false, version: version + 1000000, from: 'zz-mia' } }), started.version);
     await page.evaluate(({ version, by }) => window.__fixture.handlers['broadcast:timer-updated']({ payload: { action: 'sync', timeLeft: 600, version, by, from: 'zz-someone-else' } }), started);
     await nextTick();
@@ -866,8 +860,7 @@ async (page) => {
     await page.evaluate(async () => { window.__fixture.tables.tasks = window.__fixture.savedTasks; await window.__fixture.handlers['postgres_changes:*'](); });
 
 
-    // Actual local WebRTC negotiation with synthetic media and host-only ICE.
-    // Supabase signalling and provider endpoints remain mocked.
+    // Real local WebRTC negotiation with synthetic media and host-only ICE; signalling and providers stay mocked.
     await page.route('**/api/turn-credentials', () => {}); // Deliberately stalled: the client must time out and continue.
     const rtcResult = await page.evaluate(async () => {
         const rtc = await import('/__flow-test/rtc.js');
@@ -969,8 +962,7 @@ async (page) => {
             const replaced = fresh !== old && fresh.readyState === 'live' && sent === fresh && rtc.isVideoActive();
             // Live but muted (no frames, as after sleep) for too long: replaced as well. A blip is not.
             const blip = fresh;
-            // Firefox never hands a page-made event to a track's listeners, so there the call the
-            // timer would make is made here instead, and the results say the timer went untested.
+            // Firefox never hands a page-made event to a track, so the timer's call is made here, and the results say so.
             let muteHeard = false;
             blip.addEventListener('mute', () => { muteHeard = true; });
             Object.defineProperty(blip, 'muted', { configurable: true, value: true });
@@ -1002,8 +994,7 @@ async (page) => {
     assert(cameraResult.lost && cameraResult.offAfterLoss, 'A camera that cannot be restarted must show as off');
     if (!cameraResult.muteHeard) skip('camera muted too long, by its timer', 'a page-made mute event never reaches the track\'s listeners here; the replacement itself is checked');
 
-    // Someone drops off without a word (Wi-Fi off) and rejoins: the other side still holds the
-    // old call. The new page's call must replace it, and video must flow again within seconds.
+    // Someone drops off without a word and rejoins: their new call must replace the old one, with video within seconds.
     await page.unroute('**/api/turn-credentials');
     await page.route('**/api/turn-credentials', route => route.fulfill({ status: 503, body: '' }));
     const rejoin = await page.evaluate(async () => {
@@ -1063,8 +1054,7 @@ async (page) => {
     assert(rejoin.firstConnected && rejoin.replaced, 'After a silent drop and rejoin, the old call is replaced and video flows: ' + JSON.stringify(rejoin));
     assert(!rejoin.stuckNow && rejoin.stuckLater, 'A call whose offer was lost is retried after 15 seconds: ' + JSON.stringify(rejoin));
 
-    // A network change (another Wi-Fi): the call moves over with an ICE restart and keeps its video,
-    // without a new call. And a call nothing arrives on is dead, whatever state it reports.
+    // A network change moves the call with an ICE restart. A call nothing arrives on is dead, whatever state it reports.
     const network = await page.evaluate(async () => {
         const danny = await import('/__flow-test/rtc.js?net-danny'), me = await import('/__flow-test/rtc.js?net-me');
         const NativePeer = window.RTCPeerConnection, calls = window.__fixture.calls, push = calls.push;
@@ -1134,7 +1124,7 @@ async (page) => {
     const pinOf = id => page.locator(`#video-wrapper-${id} .tile-pin`);
     await pinOf('zz-test-3').click();
     await pinOf('zz-test-5').click();
-    // Tests run with reduced motion, whose 0.01ms transitions still take a frame or two to land on a slow machine.
+    // Reduced motion's 0.01ms transitions still take a frame or two to land on a slow machine.
     // fixmyslop-ignore[slop/empty-catch]: a wait, not a check; the assert on `pinned` below fails with a clear message if it never lands.
     await page.waitForFunction(() => document.getElementById('video-wrapper-zz-test-5').getBoundingClientRect().top < document.getElementById('video-wrapper-local').getBoundingClientRect().top, undefined, { timeout: 3000 }).catch(() => {});
     const pinned = await page.evaluate(async () => {
@@ -1213,8 +1203,7 @@ async (page) => {
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
     assert(await page.locator('#rounds i.done').count() === 1 && await page.locator('.mode-btn.active').innerText() === 'Break', 'A finished focus block should fill one round and move to a break');
 
-    // The paused stretch was saved as partial focus. (The block that ran out here lasted under a
-    // second, so whether it is long enough to store varies; it is never stored twice.)
+    // The paused stretch was saved as partial focus, once. The block that ran out lasted under a second, so it may not be.
     await page.waitForFunction(() => { const modes = window.__fixture.tables.sessions.map(row => row.mode); return modes.includes('focus-partial') && modes.filter(mode => mode === 'focus').length <= 1; });
     await page.getByRole('button', { name: /, edit your profile$/ }).click();
     await page.waitForFunction(() => document.getElementById('profile-today-value')?.textContent === '2m');
@@ -1378,8 +1367,7 @@ async (page) => {
     const enterNewRoom = async () => {
         await page.locator('input[name="audience"][value="private"]').check();
         await page.getByRole('button', { name: 'Create a room', exact: true }).click();
-        // On a fresh lobby page the task box starts enabled and the host flag is set on click, before joining
-        // begins, so those alone can pass too early. The room's presence handler only exists once it's in.
+        // The task box and host flag are ready before joining begins; the room's presence handler only exists once it's in.
         await page.waitForFunction(() => typeof window.__fixture.handlers['presence:join'] === 'function' && !document.getElementById('new-task-input').disabled && document.body.classList.contains('is-host'));
         await page.evaluate(() => window.__fixture.handlers['presence:join']({ key: 'zz-next', newPresences: [{ username: 'Riya', isDummyMedia: true }] }));
     };
@@ -1397,8 +1385,7 @@ async (page) => {
     await visible('#join-modal');
     assert(await page.evaluate(() => JSON.parse(sessionStorage.getItem('test-rpcs') || '[]').includes('transfer_host')), 'Leaving as host hands the room over');
 
-    // The database says someone else is host now: confirmed first, then shown to everyone.
-    // A video can take any time to start; waiting for it once left people outside the room.
+    // The database says someone else is host now. A slow video once left people outside the room, so this one never starts.
     await page.evaluate(() => { HTMLMediaElement.prototype.play = () => new Promise(() => {}); });
     await enterNewRoom();
     const hostReads = () => page.evaluate(() => window.__fixture.calls.filter(call => call.table === 'rooms' && call.action === 'select').length);
@@ -1615,8 +1602,7 @@ async (page) => {
     await page.waitForFunction(() => !document.getElementById('preview-join').disabled);
     await page.locator('#preview-join').click();
     await visible('#app');
-    // A room that ended in the last 15 minutes says so, and when; any other dead link opens a plain Home
-    // with the code filled in (it may be a PIN room). Neither offers the preview or tries to join.
+    // A room that ended in the last 15 minutes says so; any other dead link opens Home with the code. Neither tries to join.
     for (const [status, heading, code] of [['ended:3', 'This room has ended', ''], ['unknown', 'Join with a code', 'FOCUS6']]) {
         await page.evaluate(value => localStorage.setItem('fixture-link-status', value), status);
         await page.goto(origin + '/room.html?room=FOCUS6');
@@ -1647,8 +1633,7 @@ async (page) => {
     await page.goto(origin + '/login.html?room=FOCUS6');
     await page.getByRole('link', { name: 'Create an account', exact: true }).click();
     await page.waitForURL(origin + '/start.html?room=FOCUS6');
-    // GitHub and Google, when switched on in supabase.config.json (oauthProviders): the provider is asked to send the browser
-    // back to login, keeping only the invite. Until a project enables them, no buttons are shown at all.
+    // GitHub and Google, when switched on: the provider returns to login, keeping only the invite. Otherwise no buttons show.
     if (await page.locator('[data-provider]').count()) {
         await page.goto(origin + '/login.html?room=FOCUS6&utm=x');
         assert(await page.getByRole('button', { name: 'Continue with GitHub', exact: true }).isVisible() && await page.getByRole('button', { name: 'Continue with Google', exact: true }).isVisible(), 'Social sign-in is offered');

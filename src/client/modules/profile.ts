@@ -11,8 +11,7 @@ export const getMyProfile = async (userId: string) => {
     return data;
 };
 
-// False only when the account demonstrably has no name yet. A failed read
-// counts as "has one", so a network blip never re-runs first-run setup.
+// False only when the account surely has no name: a failed read counts as "has one", so a blip never re-runs setup.
 export const hasDisplayName = async (userId: string) => {
     try {
         const { data, error } = await getSupabase().from('profiles').select('display_name').eq('id', userId).maybeSingle();
@@ -35,10 +34,7 @@ export const saveDisplayName = async (userId: string, displayName: string) => {
     } catch { return false; }
 };
 
-// Consecutive calendar days (local time) with at least one completed
-// session, counting back from today. A day with no session yet is only a
-// streak-breaker once "today" has fully passed, so an active streak still
-// shows correctly before the user's first session of the day.
+// Consecutive local days with a completed session, back from today; a day without one yet doesn't break the streak until it's over.
 const computeStreak = (localDateStrings: string[]) => {
     const days = new Set(localDateStrings);
     const cursor = new Date();
@@ -59,8 +55,7 @@ const computeStreak = (localDateStrings: string[]) => {
 // A local calendar day as YYYY-MM-DD, the way focus_days (sql/019) names it.
 export const dayKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
-// Saved focus per local day. The database adds it up (sql/019), one row per day: fetching
-// every session instead stops at the API's 1,000-row limit and quietly undercounts.
+// Focus per local day, added up by the database (sql/019): fetching every session stops at the API's 1,000 rows.
 async function focusByDay(userId: string): Promise<{ days: Record<string, number>; completed: number; recentIds: string[] }> {
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
     const since = new Date(Date.now() - 2 * 864e5).toISOString();

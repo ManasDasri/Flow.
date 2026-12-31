@@ -1,7 +1,4 @@
-// Turns a browser error into a small report that is safe to send: the message, where in
-// Flow's own code it happened, and which page, with query strings, fragments, and other
-// sites' addresses removed, so no room code, token, or personal detail goes along.
-// Pure, so it is unit-tested (scripts/utils.test.cjs); report-errors.ts sends it.
+// Turns a browser error into a report safe to send, with queries, fragments and other sites' addresses removed. Pure, so unit-tested.
 export interface ErrorReport { message: string; source: string; line: number; column: number; stack: string; page: string; kind: 'error' | 'rejection'; }
 
 // Not Flow's bugs: browser extensions, cross-origin scripts we can't see into, and a known harmless warning.

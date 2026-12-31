@@ -10,10 +10,7 @@ import * as UI from '../modules/ui';
 import { refreshBoard } from './hosting';
 import { here } from './state';
 
-// Seven days of focus as small bars, oldest first; today includes time still in progress.
-// Six months of focus, one square per day, like GitHub's contribution graph: weeks run left to
-// right (Sunday on top), and the shade says how long you focused that day. Today includes time
-// still running. Only numbers and dates go into the markup.
+// Seven days of focus as bars, and six months as a grid like GitHub's. Only numbers and dates go into the markup.
 const LEVELS = [0, 1, 30, 60, 120]; // minutes: none, a little, half an hour, an hour, two hours+
 const WEEKS = 26;
 // Phones have no hover: a tap shows a square's tip, and a tap anywhere else hides it.

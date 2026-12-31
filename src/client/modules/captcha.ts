@@ -1,14 +1,11 @@
-// Cloudflare Turnstile: the captcha Supabase checks on sign-up, log-in and auth
-// emails (Authentication → Attack Protection). Off until a site key is set, and
-// then nothing loads. Most people never see it; it shows only if Cloudflare asks.
+// Cloudflare Turnstile, which Supabase checks on sign-up, log-in and auth emails. Off, with nothing loaded, until a site key is set.
 import defaults from '../../../supabase.config.json';
 type Turnstile = NonNullable<Window['turnstile']>;
 
 const KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || (defaults as { captchaSiteKey?: string }).captchaSiteKey || '';
 const SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
-// Seam for the browser tests and `npm run dev:demo`: scripts/supabase-fixture.js
-// defines window.turnstile before this module loads. Production never does.
+// Seam for the browser tests and `npm run dev:demo`: scripts/supabase-fixture.js defines window.turnstile first.
 export const captchaOn = !!KEY || !!window.turnstile;
 
 export const CAPTCHA_MSG = 'The security check didn’t go through. Check your connection, then try again.';
@@ -65,8 +62,7 @@ export function prepCaptcha(): Promise<string | null> {
     return widget;
 }
 
-// A token for one auth request. Tokens work once, so the next check starts straight away.
-// Undefined when the captcha is off or couldn't run; Supabase then says no, if it's on.
+// A token for one auth request; each works once, so the next check starts at once. Undefined when off or it couldn't run.
 export async function captchaToken(): Promise<string | undefined> {
     const id = await prepCaptcha();
     if (id === null) return undefined;

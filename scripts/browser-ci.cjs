@@ -29,8 +29,7 @@ const app = require('../server');
         if (!['chromium', 'firefox', 'webkit'].includes(engine)) throw new Error('FLOW_TEST_BROWSER must be chromium, firefox or webkit, not ' + engine);
         browser = await playwright[engine].launch({
             headless: true,
-            // Firefox hides host addresses behind mDNS names and leaves out loopback, so two peers
-            // in one headless browser, with no ICE servers, would never find each other.
+            // Firefox hides host addresses behind mDNS names, so two peers in one headless browser would never find each other.
             ...(engine === 'firefox' ? { firefoxUserPrefs: { 'media.peerconnection.ice.obfuscate_host_addresses': false, 'media.peerconnection.ice.loopback': true } } : {}),
             ...(process.env.FLOW_TEST_BROWSER_EXECUTABLE ? { executablePath: process.env.FLOW_TEST_BROWSER_EXECUTABLE } : {})
         });

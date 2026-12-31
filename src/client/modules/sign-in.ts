@@ -1,7 +1,4 @@
-// The ways in that leave Flow and come back: GitHub or Google (Supabase OAuth),
-// which return to /login.html, and the verification email, whose link opens
-// /verify.html. Both finish through completeSignIn(): a new account gets the name
-// typed during setup, and an invite carries on to its room.
+// The ways in that leave Flow and come back: GitHub, Google and the verification email. All finish through completeSignIn().
 import defaults from '../../../supabase.config.json';
 import supabase from './supabase';
 import { markSignedIn } from './session';
@@ -37,8 +34,7 @@ export async function finishOAuth(): Promise<string | null> {
     return user ? completeSignIn(user) : null;
 }
 
-// Someone is now signed in: note it, save the name from setup, and return where to go next.
-// `keepName` is false when this browser can't tell the account is the one it set up.
+// Someone is now signed in: returns where to go next. `keepName` is false when this may not be the account set up here.
 export async function completeSignIn(user: { id: string }, keepName = true): Promise<string> {
     markSignedIn();
     const pendingName = keepName ? read('flow_pending_name') : null;

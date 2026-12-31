@@ -1,6 +1,4 @@
-// Dev tool: records each soundscape for a few seconds in headless Chromium and prints how its
-// energy splits across low, mid and high bands, plus sharp clicks per second, loudness and peak.
-// WAVs land in output/sound/. Usage: node scripts/measure-sounds.cjs [label]
+// Records each soundscape into output/sound/ and prints its bands, clicks, loudness and peak: node scripts/measure-sounds.cjs [label]
 const { chromium } = require('playwright');
 const { build } = require('esbuild');
 const fs = require('fs');

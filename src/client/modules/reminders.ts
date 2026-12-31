@@ -1,7 +1,4 @@
-// Personal reminders, set with /remind or by asking /ai. They belong to this
-// browser: nothing is shared with the room or stored on a server. A reminder
-// can only fire while Flow is open; any that fell due while it was closed are
-// shown as missed when it next opens (within twelve hours).
+// Personal reminders, kept in this browser only. Any due while Flow was closed show as missed when it next opens, within twelve hours.
 import { byId } from '../dom';
 import { describeWhen, type ReminderRequest, type Trigger } from './reminder-parse';
 import { pushNote, systemNotify, refreshEmpty } from './notifications';

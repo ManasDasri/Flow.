@@ -1,7 +1,4 @@
-// Hiding your IP address in calls (relay only). Your own choice wins; otherwise it is on
-// in groups from the public board, where the others are usually strangers, and off in
-// rooms you were invited to. The room's real status decides the default, however you
-// arrived: a listed room is full of strangers even if you came in by code.
+// Hiding your IP address in calls: your own choice, else on in listed rooms, which are full of strangers, and off in the rest.
 import { notify } from '../modules/feedback';
 import { removePeer, setHideIp, whenRelayUnavailable } from '../modules/rtc';
 import supabase from '../modules/supabase';

@@ -3,8 +3,7 @@ import { currentTheme, setTheme, type Theme } from './theme';
 
 // Signed-in visitors' links point at Home; see src/client/nav.ts.
 
-// Hero demo: a whole 25-minute focus block, played in ten seconds, so a
-// visitor sees the one idea (the sun is the timer) before reading anything.
+// Hero demo: a 25-minute focus block played in ten seconds, to show that the sun is the timer.
 const time = byId<HTMLElement>('preview-time');
 const label = byId<HTMLElement>('preview-label');
 const toggle = byId<HTMLButtonElement>('preview-toggle');
@@ -118,8 +117,7 @@ dressRoom();
     } catch { /* Offline or rate limited. */ }
 })();
 
-// How many groups are studying right now. The board code (and Supabase with it)
-// loads only after the page is idle, so it never delays the landing page itself.
+// How many groups are studying now. The board code and Supabase load only once the page is idle.
 const whenIdle = window.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 1500));
 whenIdle(async () => {
     try {

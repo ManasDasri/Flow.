@@ -1,6 +1,4 @@
-// The screen you land on after signing in is called Home everywhere. Links
-// marked data-home-when-signed-in become "Home" (or the label they name) for
-// someone signed in, and keep their signed-out text and address otherwise.
+// For someone signed in, links marked data-home-when-signed-in become "Home", or the label they name.
 export function homeLinks() {
     let signedIn = false;
     try { signedIn = !!(localStorage.getItem('flow_signed_in') || localStorage.getItem('flow_user')); } catch { /* treated as signed out */ }

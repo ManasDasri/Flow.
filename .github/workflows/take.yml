@@ -1,7 +1,6 @@
 name: Take an issue
 
-# "/take" on an issue assigns it, but only to someone who has already described their
-# approach in an earlier comment (rules: .github/scripts/take.cjs). "/drop" gives it back.
+# "/take" assigns an issue to someone who has described their approach (rules: .github/scripts/take.cjs); "/drop" gives it back.
 on:
   issue_comment:
     types: [created]

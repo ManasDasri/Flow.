@@ -1,6 +1,4 @@
-// Who is signed in. Supabase keeps the session; Flow keeps no copy of the
-// account's id or email. The only thing stored is a plain "signed in" flag,
-// which public/js/boot.js reads before first paint to redirect between pages.
+// Who is signed in. Supabase keeps the session; Flow stores only a "signed in" flag, which public/js/boot.js reads to redirect.
 import { getSupabase } from './supabase';
 
 export interface User { id: string; email: string; }

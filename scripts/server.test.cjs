@@ -7,9 +7,7 @@ const http = require('node:http');
 const { once } = require('node:events');
 // fixmyslop-ignore[slop/empty-test]: the checks live in the t.test subtests below.
 test('HTTP boundaries and bounded local concurrency', async t => {
-    // Stand-in for Supabase's token check: only the bearer token "valid" belongs to a user.
-    // Stand-in for Supabase. Only the bearer token "valid" belongs to a user; the quota
-    // function allows every call except for the token "spent".
+    // Stand-in for Supabase: only the token "valid" belongs to a user, and the quota allows every call except for "spent".
     let quotaInstalled = true;
     const quotaCalls = [];
     const auth = http.createServer(async (req, res) => {
@@ -70,8 +68,7 @@ test('HTTP boundaries and bounded local concurrency', async t => {
             'twitter:card': 'summary_large_image',
             'twitter:image': 'https://flow-study.me/social-preview-lake.jpg'
         };
-        // Every public page points at itself; the room (also served for /?room=)
-        // is behind a login and keeps the home page.
+        // Every public page points at itself; the room (also served for /?room=) keeps the home page.
         const canonicalFor = {
             '/': 'https://flow-study.me/',
             '/start.html': 'https://flow-study.me/start.html',
