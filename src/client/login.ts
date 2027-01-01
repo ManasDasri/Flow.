@@ -50,8 +50,7 @@ const persistAndRedirect = (_user: { id: string; email?: string }, action: strin
     leaveWithLoader('/room.html' + location.search, 'Opening your space…');
 };
 
-// Logging in only. New accounts are made at the end of setup (/start.html), so
-// there is one way in for new people, and it gives them a name and a sky first.
+// Logging in only: new accounts are made at the end of setup (/start.html), which gives them a name and a sky first.
 const logIn = async () => {
     if (authBusy) return;
     clearMessages();

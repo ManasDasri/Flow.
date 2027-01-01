@@ -1,8 +1,4 @@
-// Reads "/remind ..." commands. No network and no AI: the common forms are few
-// and predictable, so they are handled here, instantly.
-//   /remind 20m stretch            /remind in 1h 30m send the email
-//   /remind at 18:30 call home     /remind at 6pm call home
-//   /remind break drink water      /remind at the next focus block start the essay
+// Reads "/remind 20m stretch", "in 1h 30m ...", "at 18:30 ...", "break ..." and "at the next focus block ...", without network or AI.
 export type Trigger = 'break' | 'focus';
 export interface ReminderRequest { text: string; at?: number; trigger?: Trigger; }
 

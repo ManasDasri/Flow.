@@ -1,5 +1,4 @@
-// Uses only throwaway databases on the local /tmp test PostgreSQL instance.
-// FLOW_TEST_PGPORT=55439 node --test scripts/sql-integration.test.cjs
+// Uses only throwaway local databases: FLOW_TEST_PGPORT=55439 node --test scripts/sql-integration.test.cjs
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
@@ -75,8 +74,7 @@ test('compatibility migration on legacy TEXT and current UUID schemas', async t 
             assert.throws(() => list(one, openRoom, `,'${two}'`), /Command failed/, 'A listing cannot be created in someone else\'s name');
             list(one, openRoom);
             assert.throws(() => asUser(two, 'SELECT room_id FROM public.open_rooms;'), /Command failed/, 'The room id stays hidden from the board');
-            // The app must list with delete-then-insert. An upsert reads the hidden room_id and is refused,
-            // which is exactly how listing was broken in production.
+            // The app must delete then insert: an upsert reads the hidden room_id and is refused, which once broke listing in production.
             assert.throws(() => asUser(one, `INSERT INTO public.open_rooms(host_id,room_id,host_name,topic,seats) VALUES('${one}','${openRoom}','Alex','Upserted',2) ON CONFLICT (host_id) DO UPDATE SET room_id = EXCLUDED.room_id, topic = EXCLUDED.topic;`), /Command failed/, 'Upserts are refused because room_id is unreadable');
             asUser(one, `DELETE FROM public.open_rooms WHERE host_id = '${one}'; INSERT INTO public.open_rooms(host_id,room_id,host_name,topic,seats,seats_taken) VALUES('${one}','${openRoom}','Alex','Organic chemistry revision',2,1);`);
             assert.equal(run(database, 'SELECT count(*) FROM public.open_rooms;').trim(), '1', 'Delete-then-insert replaces the listing');
@@ -165,9 +163,7 @@ test('compatibility migration on legacy TEXT and current UUID schemas', async t 
             assert.throws(() => asUser(four, `SELECT public.join_open_room('${listing}');`), /Command failed/, 'A flagged host\'s room cannot be joined from the board');
             assert.equal(run(database, "SELECT count(*) FROM pg_publication_tables WHERE pubname='supabase_realtime' AND tablename IN ('open_rooms','planned_groups');").trim(), '2', 'The board tables publish changes');
 
-            // 008: security hardening. A stand-in for Supabase's realtime.send records what would be broadcast.
-            // Stand-ins for Supabase's realtime schema: the messages table its channel rules guard,
-            // and the function that names the channel being joined.
+            // 008: security hardening, with stand-ins for Supabase's realtime schema that record what would be broadcast.
             run(database, `CREATE SCHEMA IF NOT EXISTS realtime;
                 CREATE TABLE IF NOT EXISTS realtime.messages(topic TEXT, extension TEXT, payload JSONB);
                 ALTER TABLE realtime.messages ENABLE ROW LEVEL SECURITY;
@@ -328,8 +324,7 @@ test('compatibility migration on legacy TEXT and current UUID schemas', async t 
             assert.equal(asUser(stranger, 'SELECT count(*) FROM public.sessions;'), '0', 'Nobody sees anyone else\'s');
             run(database, 'SET ROLE anon; SELECT count(*) FROM public.open_rooms, public.planned_groups;'); // the public board stays readable
             assert.throws(() => run(database, 'SET ROLE anon; SELECT count(*) FROM public.profiles;'), /Command failed/, 'Signed-out visitors cannot read profiles');
-            // Deny by default: after every migration, each table in public has row-level security,
-            // and signed-out visitors can write to nothing.
+            // Deny by default: every public table has row-level security, and signed-out visitors can write to nothing.
             assert.equal(run(database, "SELECT string_agg(relname, ', ') FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'p') AND NOT relrowsecurity;").trim(), '', 'Every table must have row-level security');
             assert.equal(run(database, "SELECT string_agg(DISTINCT table_name || ':' || privilege_type, ', ') FROM information_schema.role_table_grants WHERE grantee = 'anon' AND table_schema = 'public' AND privilege_type IN ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE');").trim(), '', 'Signed-out visitors can write to nothing');
 
@@ -485,9 +480,7 @@ test('compatibility migration on legacy TEXT and current UUID schemas', async t 
     });
 });
 
-// Everything sql/ creates, one line per thing: tables, columns, constraints, indexes, triggers,
-// functions, policies, grants and Realtime. NOT VALID is left out: it only spares rows that
-// already exist, and a new database has none.
+// Everything sql/ creates, one line per thing. NOT VALID is left out: it only spares rows that already exist.
 const CATALOG = `
     WITH acl(kind, name, items) AS (
         SELECT 'table', c.oid::regclass::text, coalesce(c.relacl, acldefault('r', c.relowner)) FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r'

@@ -1,5 +1,4 @@
-// Short synthesized tones for room events. One shared context; every call is a
-// courtesy, so failures (autoplay policy, no audio device) are swallowed.
+// Short synthesized tones for room events. Failures (autoplay policy, no audio device) are swallowed: a chime is a courtesy.
 let context: AudioContext | null = null;
 
 const TUNES = {

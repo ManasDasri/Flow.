@@ -1,5 +1,4 @@
-// Stepping away: a quiet personal state. Your tile dims and your focus time pauses,
-// while the room's sun carries on untouched. Nobody is told, and nobody waits for you.
+// Stepping away: your tile dims and your focus time pauses, while the room carries on. Nobody is told.
 import type { TimerState } from '../types';
 import { byId } from '../dom';
 import { awayCopy, welcomeBack } from '../modules/host-state';
@@ -14,7 +13,7 @@ let lastTimer: TimerState | null = null;
 export const isAway = () => away;
 const focusRunning = () => !!lastTimer?.isRunning && lastTimer.mode === 'focus';
 const awayStatus = () => awayCopy(true, focusRunning()).status;
-export function updateAwayButton() {
+function updateAwayButton() {
     const button = byId<HTMLButtonElement>('toggle-away');
     const copy = awayCopy(away, focusRunning());
     button.setAttribute('aria-pressed', String(away));

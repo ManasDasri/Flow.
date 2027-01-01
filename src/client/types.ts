@@ -22,7 +22,7 @@ export interface Participant {
     isDummyMedia?: boolean; handRaised?: boolean; micOff?: boolean; presence?: PresenceState;
 }
 export type Participants = Record<string, Participant>;
-export interface ChatMessage { sender: string; text: string; }
+interface ChatMessage { sender: string; text: string; }
 // conn names the sending connection; see rtc.ts. Older pages leave it out.
 export type Signal = { conn?: string } & (
     | { type: 'offer'; offer: RTCSessionDescriptionInit }

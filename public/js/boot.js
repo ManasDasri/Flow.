@@ -1,5 +1,4 @@
-// Runs before first paint on every page, from <head>. Kept as a file (not inline)
-// so the Content-Security-Policy can forbid inline scripts entirely.
+// Runs before first paint on every page. A file, not inline, so the Content-Security-Policy can forbid inline scripts.
 (function () {
     var page = document.currentScript && document.currentScript.dataset.page;
     try {
@@ -12,9 +11,7 @@
         // The room needs an account; an invite code rides along to login and back.
         if (page === 'room' && !signedIn) location.replace('/login.html' + location.search);
 
-        // The transition loader (src/client/loader.ts). A page change that left a note
-        // shows it at once, so it carries straight over; the room page also holds it,
-        // faded in only if start-up is slow, until its home screen or room is ready.
+        // The loader (src/client/loader.ts): shown at once if the last page left a note; the room page fades it in if start-up is slow.
         if (sessionStorage.getItem('flow_loader')) document.documentElement.classList.add('is-loading');
         sessionStorage.removeItem('flow_loader');
         if (page === 'room') { document.documentElement.classList.add('is-booting'); document.documentElement.dataset.hold = '1'; }

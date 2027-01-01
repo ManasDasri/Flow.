@@ -47,8 +47,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 24px; }
 .live-groups.live svg { display: none; }
 .live-groups.live::before { animation: live 2.4s ease-in-out infinite; }
 @keyframes live { 50% { opacity: .35; } }
-/* Past the hero the nav docks into a glass pill and brings the main button with it,
-   so the next step is always one tap away. Only where scroll can drive it; elsewhere it stays put. */
+/* Past the hero the nav docks into a glass pill with the main button. Only where scroll can drive it. */
 .nav-cta { display: none; }
 @supports (animation-timeline: scroll()) {
     .site-nav { position: sticky; top: 0; z-index: 20; }
@@ -146,8 +145,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 24px; }
 .closing { text-align: center; }
 .closing h2 { max-width: none; margin-bottom: 36px; }
 
-/* ── Footer: nightfall. The sky comes back once more, the wordmark stands on the horizon in silhouette,
-   and its sun sets as you reach the end of the page. The ground below is night in every sky. ── */
+/* ── Footer: nightfall. The wordmark stands on the horizon and its sun sets as you reach the end of the page. ── */
 .site-footer {
     --night: color-mix(in oklab, var(--sky-top) 30%, #04060a);
     --ink: #eef0ea; --ink-2: color-mix(in srgb, #eef0ea 66%, transparent);

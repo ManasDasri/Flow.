@@ -18,11 +18,7 @@ let connectionGeneration = 0;
 let heartbeatInterval: ReturnType<typeof setInterval> | null = null;
 const HEARTBEAT_INTERVAL_MS = 20000;
 
-// A flat 3s retry on every CLOSED hammers the server at a fixed rate when
-// the connection is actually struggling (rate limiting, server-side churn)
-// — observed live going from reconnecting every ~15s to every ~6s over two
-// minutes, i.e. the retries themselves were making it worse. Back off
-// exponentially instead, and reset once a connection actually holds.
+// Back off exponentially: a flat 3 s retry made a struggling connection worse. Reset once a connection holds.
 let reconnectAttempts = 0;
 const MAX_RECONNECT_DELAY_MS = 30000;
 
@@ -50,23 +46,13 @@ export const disconnectSocket = async () => {
     }
 };
 
-// A Supabase Realtime channel can only join() once per instance — calling
-// subscribe() again on the same (now closed/errored) instance throws an
-// uncaught "tried to join multiple times" error that silently breaks realtime
-// message handling for the rest of the page (presence, signaling, broadcasts).
-// So reconnecting means tearing down and building a brand-new channel, not
-// re-subscribing the dead one.
+// A Realtime channel can join() only once, and subscribing again breaks every handler, so reconnecting builds a new channel.
 const connectChannel = () => {
     const roomId = currentRoomId;
     const handlers = currentHandlers;
     if (!roomId || !handlers) return;
 
-    // Guards against the subscribe() status callback firing more than once
-    // for a single underlying failure (e.g. CHANNEL_ERROR immediately
-    // followed by CLOSED) — without this, each firing independently
-    // scheduled its own reconnect, and the resulting duplicate reconnect
-    // chains compounded every generation until failures were happening
-    // many times a second instead of once every few seconds.
+    // The status callback can fire twice for one failure (CHANNEL_ERROR, then CLOSED), and each would start its own reconnect chain.
     const myGeneration = ++connectionGeneration;
     handlers.onConnectionStatus?.('CONNECTING');
 
@@ -88,10 +74,7 @@ const connectChannel = () => {
         }
     });
 
-    // Every room message arrives through here. Messages sent through the
-    // database come back to their sender too, so anything carrying this tab's
-    // id is dropped. `from` is stamped by the database (see room_send in
-    // sql/008) and, once sql/009 is applied, cannot be forged.
+    // Every room message arrives here, our own too (dropped by tab id). `from` is stamped by the database and can't be forged (sql/009).
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const listen = (event: string, handle: (payload: any) => void) =>
         activeChannel.on('broadcast', { event }, ({ payload }) => { if (payload?.sid !== SID) handle(payload); });
@@ -108,10 +91,7 @@ const connectChannel = () => {
 
     activeChannel.on('presence', { event: 'sync' }, emitRoomState);
 
-    // Changing a status (starting the timer, stepping away, raising a hand) re-tracks
-    // presence, which arrives as a "join" for someone already here and then a "leave"
-    // of their old copy. Neither is a real arrival or departure: the sync event updates
-    // their tile. Only a join with no earlier presence, or a leave with none remaining, counts.
+    // A status change re-tracks presence as a join, then a leave. Only a join with none before, or a leave with none left, is real.
     activeChannel.on('presence', { event: 'join' }, ({ key, currentPresences, newPresences }) => {
         if (key !== myUserId && !currentPresences?.length) {
             handlers.onUserJoined({ userId: key, ...newPresences[0] });
@@ -137,8 +117,7 @@ const connectChannel = () => {
         if (payload?.provider === 'spotify' && typeof payload.url === 'string') handlers.onAudioSync?.(payload.provider, payload.url);
     });
 
-    // Flood guard: a client stuck in a loop (or a hostile one) cannot lock up
-    // everyone's clock. Past 20 timer messages in five seconds, the rest of that window is dropped.
+    // Flood guard: past 20 timer messages in five seconds, the rest are dropped, so nobody can lock up everyone's clock.
     let timerWindow = 0, timerCount = 0;
     listen('timer-updated', payload => {
         const now = Date.now();
@@ -151,8 +130,7 @@ const connectChannel = () => {
         handlers.onChatMessage?.(payload);
     });
 
-    // Someone said they are leaving. Presence should report this too, but its
-    // "leave" does not always arrive, so the leaver says it themselves as well.
+    // The leaver says so themselves, since presence's own "leave" does not always arrive.
     listen('bye', payload => {
         const who = senderOf(payload);
         if (typeof who === 'string' && who !== myUserId) handlers.onBye?.(who);
@@ -161,8 +139,7 @@ const connectChannel = () => {
     // The database tells the room when something needs its attention (sent from sql/008, never by a browser).
     listen('notice', payload => { if (typeof payload?.kind === 'string' && !payload.from) handlers.onNotice?.(payload.kind); });
 
-    // Sent by the database itself (sql/010), never by a browser: room_send always adds `from`,
-    // so anything carrying one is ignored. The room page still confirms with the database.
+    // Sent by the database (sql/010): room_send always adds `from`, so a copy with one is from a browser, and ignored.
     listen('host-changed', payload => {
         if (!payload?.from && typeof payload?.host === 'string') handlers.onHostChanged?.(payload.host, typeof payload.name === 'string' ? payload.name.slice(0, 40) : '');
     });
@@ -178,15 +155,7 @@ const connectChannel = () => {
         if (typeof who === 'string' && typeof payload?.emoji === 'string') handlers.onReaction?.({ userId: who, emoji: payload.emoji.slice(0, 8) });
     });
 
-    // Cheap fallback for the rare case where a presence 'join' diff is
-    // silently dropped (channel stays healthy on both ends, so nothing ever
-    // errors or reconnects, but one client's presenceState<Participant>() permanently
-    // never learns about a participant who is genuinely there). Every
-    // client periodically broadcasts its own identity; anyone who doesn't
-    // already know about the sender treats it as a missed join and self-
-    // heals from the payload. Pure broadcast — never touches the presence
-    // channel's join/leave lifecycle, so unlike rebuilding the whole
-    // channel, it's invisible to everyone else (no phantom leave+rejoin).
+    // Presence can silently drop a join, so every client broadcasts who it is now and then, and anyone who missed it catches up.
     listen('presence-heartbeat', payload => {
         const who = senderOf(payload);
         if (typeof who === 'string' && who !== myUserId) handlers.onPresenceHeartbeat?.({ ...payload, userId: who });
@@ -199,8 +168,7 @@ const connectChannel = () => {
     );
 
     const onStatus = async (status: string, err?: Error): Promise<void> => {
-        // Ignore callbacks from a channel instance that's already been
-        // superseded by a newer connectChannel() call.
+        // Ignore callbacks from a channel that a newer connectChannel() has replaced.
         if (myGeneration !== connectionGeneration) return;
         handlers.onConnectionStatus?.(status);
 
@@ -234,9 +202,7 @@ const connectChannel = () => {
             }, delay);
         }
     };
-    // A private channel is joined with the user's token. Right after page load the
-    // realtime socket may not have it yet, and joining without it is refused, which
-    // cost a failed attempt and a retry on every entry. Hand it over first.
+    // A private channel needs the user's token, which the socket may not have right after page load, so hand it over first.
     const ready = PRIVATE_CHANNELS ? getSupabase().realtime.setAuth().catch(err => console.warn('Realtime token not handed over; joining anyway', err)) : Promise.resolve();
     ready.then(() => { if (myGeneration === connectionGeneration) activeChannel.subscribe(onStatus); });
 };
@@ -256,16 +222,12 @@ export const reloadTasks = () => {
 
 export const getMyUserId = () => myUserId;
 
-// Changes the name broadcast in this client's own presence going forward.
-// Doesn't re-track by itself; callers follow up with a presence update.
+// Changes the name in this client's own presence from now on; callers follow up with a presence update.
 export const updateMyUsername = (username: string) => {
     myUsername = username;
 };
 
-// ── Sending ──
-// Messages go through the database (room_send, sql/008), which checks the
-// sender is a member and stamps who they are. One at a time, in order: call
-// setup breaks if an answer overtakes its offer.
+// Sending: through the database (room_send, sql/008), which stamps the sender. In order, as an answer can't overtake its offer.
 const SID = crypto.randomUUID();
 let viaDatabase = true;
 let outbox: Promise<unknown> = Promise.resolve();
@@ -277,8 +239,7 @@ export function sendToRoom(event: string, payload: Record<string, unknown>): Pro
         if (viaDatabase) {
             const { error } = await getSupabase().rpc('room_send', { p_room: room, p_event: event, p_payload: message });
             if (!error) return 'ok';
-            // A refusal (not a member, not the host, room ended) or a failed call is final: the
-            // room's channel only takes what room_send stamps (sql/009), so going around it can't help.
+            // A refusal is final: the room's channel only takes what room_send stamps (sql/009), so going around it can't help.
             if (error.code !== 'PGRST202') return 'denied';
             // PGRST202: this server has not run sql/008 yet. Use the direct path for the rest of this visit.
             viaDatabase = false;
@@ -294,8 +255,7 @@ export function sendToRoom(event: string, payload: Record<string, unknown>): Pro
 
 export const sendSignal = (to: string, signal: Signal) => { sendToRoom('signal', { to, from: myUserId, signal }); };
 
-// Timer changes go out at most every 250 ms. A burst of clicks collapses into
-// its first and last state, so the room always ends up where the sender did.
+// Timer changes go out at most every 250 ms: a burst of clicks becomes its first and last state.
 let lastTimerSend = 0;
 let trailingTimerSend: ReturnType<typeof setTimeout> | undefined;
 export const updateTimer = (_roomId: string | null, action: string, payload: Partial<TimerState>) => {
@@ -315,8 +275,7 @@ export const updatePresence = async (_roomId: string | null, status: string, now
     if (!channel) return;
     const state = channel.presenceState<Participant>();
     const myState: Participant = state[myUserId] ? state[myUserId][0] : {};
-    // Task changes call this too, though none of what's sent changed: each re-track is a
-    // presence message to everyone (the free plan allows 20 a second), so skip it.
+    // Task changes call this too, with nothing new to send: skip it, as each re-track is a message to everyone (20 a second on the free plan).
     const nextPlaying = nowPlaying !== undefined ? nowPlaying : myState.nowPlaying;
     if (state[myUserId] && myState.status === status && myState.username === myUsername && (myState.nowPlaying ?? null) === (nextPlaying ?? null)) return;
 
@@ -342,11 +301,7 @@ export const sendBye = () => sendToRoom('bye', { userId: myUserId });
 export const sendRemoved = (userId: string) => sendToRoom('removed', { userId });
 export const sendReaction = (emoji: string) => { sendToRoom('reaction', { userId: myUserId, emoji }); };
 
-// Tracked via presence rather than a one-shot broadcast — a raised hand is
-// meant to be a sticky "I want attention" signal, and unlike a reaction it
-// needs to survive a channel reconnect (presence re-syncs fully on every
-// reconnect; a plain broadcast sent during a reconnect gap would just be
-// lost, silently dropping the request).
+// Presence, not a broadcast: a raised hand must survive a reconnect, and presence syncs again after one.
 export const sendHandRaise = (raised: boolean) => updateMine({ handRaised: raised });
 
 export const broadcastAudio = (provider: AudioProvider, url: string) =>

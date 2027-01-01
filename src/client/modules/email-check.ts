@@ -1,6 +1,4 @@
-// Catches the slips that would send a verification email nowhere: "gmial.com" for
-// "gmail.com" and the like. A suggestion only; the verification email is what
-// actually proves an address is real.
+// Catches typos such as "gmial.com". Only a suggestion: the verification email is what proves an address is real.
 const FIXES: Record<string, string> = {
     'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gmal.com': 'gmail.com', 'gamil.com': 'gmail.com',
     'gnail.com': 'gmail.com', 'gmail.co': 'gmail.com', 'gmail.con': 'gmail.com', 'gmaill.com': 'gmail.com',

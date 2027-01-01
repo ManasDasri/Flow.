@@ -19,9 +19,7 @@ export function setTheme(theme: Theme) {
     syncThemeColor();
 }
 
-// The browser's bars and the installed app's title bar take the top of the sky.
-// Read from a probe element: the page itself eases between skies, so its own
-// value is still mid-transition right after a change.
+// The browser's bars take the top of the sky, read from a probe: the page's own value is still easing right after a change.
 export function syncThemeColor() {
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (!meta) return;
@@ -33,8 +31,7 @@ export function syncThemeColor() {
     if (color) meta.content = color;
 }
 
-// The sky picker (src/components/SkyPicker.astro). Pointing at a sky, or arrowing to it, previews it on the
-// page; choosing one saves it; Escape or clicking away puts the saved sky back.
+// The sky picker (SkyPicker.astro): pointing at a sky previews it, choosing saves it, Escape or clicking away undoes it.
 export function bindThemePicker(button: HTMLButtonElement) {
     const list = button.nextElementSibling as HTMLElement;
     const options = [...list.querySelectorAll<HTMLElement>('[role="option"]')];
@@ -52,8 +49,7 @@ export function bindThemePicker(button: HTMLButtonElement) {
         saved = currentTheme();
         list.hidden = false;
         button.setAttribute('aria-expanded', 'true');
-        // Placed against the window, so a panel that scrolls or clips (Home's card) can't cut it off:
-        // below the button, or above it when there's more room there, and never past the window's edges.
+        // Placed against the window, so a scrolling panel can't cut it off: below the button, or above when there's more room.
         const box = button.getBoundingClientRect();
         const up = innerHeight - box.bottom < list.offsetHeight + 16 && box.top > innerHeight - box.bottom;
         list.classList.toggle('up', up);

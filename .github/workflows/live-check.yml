@@ -1,6 +1,4 @@
-# Daily check of the live site and its Supabase settings (scripts/check-live.cjs).
-# A failure opens one issue labelled live-check (or comments on the open one); it closes
-# itself on the next run that passes.
+# Daily check of the live site and its Supabase settings. A failure opens or updates one issue, closed by the next pass.
 name: Live check
 
 on:

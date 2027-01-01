@@ -1,5 +1,4 @@
-// Hosting: the room's listing on the study-groups board, who hosts (and who stands in
-// while the host steps away, sql/012), the leave dialog, and removing someone.
+// Hosting: the board listing, who hosts or stands in (sql/012), the leave dialog, and removing someone.
 import type { GroupDetails } from '../types';
 import { byId, on } from '../dom';
 import { leaveWithLoader } from '../loader';
@@ -40,16 +39,13 @@ export const boardForm = () => ({
     topic: byId<HTMLInputElement>('board-topic').value.trim(), seats: Number(byId<HTMLSelectElement>('board-seats').value),
     subject: byId<HTMLSelectElement>('board-subject').value, camera: byId<HTMLSelectElement>('board-camera').value, vibe: byId<HTMLSelectElement>('board-vibe').value
 });
-// While listed, tell the board who is here and what the clock is doing. A
-// listing nobody refreshes disappears from the board within two minutes.
-// Timer changes arrive in bursts; one refresh shortly after the last is enough.
+// While listed, tell the board who is here and what the clock is doing: once shortly after a burst of timer changes.
 let boardSoon: ReturnType<typeof setTimeout> | undefined;
 export const refreshBoardSoon = () => { clearTimeout(boardSoon); boardSoon = setTimeout(refreshBoard, 2000); };
 export const refreshBoard = () => {
     if (here.listed) refreshListing(getMyUserId(), { seats_taken: peopleHere(), host_name: here.username.slice(0, 40), ...timerSnapshot() }).then(undefined, () => {});
     if (!here.id || !here.hostAway) return;
-    // The host stepped away. Whoever stands in checks in for the room (their seat stays
-    // counted); if nobody does, or the stand-in has gone quiet, the database lets us take over.
+    // The host stepped away: whoever stands in checks in for the room, and if nobody does, the database lets us take over.
     if (here.isActing) {
         const { timer_mode, timer_ends_at } = timerSnapshot();
         supabase.rpc('room_checkin', { p_room: here.id, p_seats_taken: peopleHere() + 1, p_timer_mode: timer_mode, p_timer_ends_at: timer_ends_at })
@@ -61,9 +57,7 @@ setInterval(refreshBoard, 45000);
 
 // ── Who hosts ──────────────────────────────────────────────────────────────
 
-// One place that decides who the host is, for the tiles, the remove buttons, and the leave dialog.
-// While the host is away, whoever stands in is shown as host, but cannot remove people,
-// hand the room on, or end it: those stay with the person who made it.
+// Decides who the host is, everywhere. A stand-in shows as host but can't remove people, hand the room on or end it.
 function applyHost(state: HostState) {
     Object.assign(here, { hostId: state.hostId, hostAway: state.hostAway, isHost: state.isHost, isActing: state.isActing });
     document.body.classList.toggle('is-host', here.isHost);
@@ -71,10 +65,9 @@ function applyHost(state: HostState) {
     applyTimerControl();
 }
 
-// The timer belongs to whoever hosts right now. Everyone else sees the controls, dimmed,
-// with a note saying who runs it.
+// The timer belongs to whoever hosts now. Everyone else sees the controls dimmed, with a note saying who runs it.
 const TIMER_CONTROLS = '#timer-toggle-btn, #timer-reset-btn, .timer-modes .mode-btn, #setting-focus-duration, #setting-short-break-duration, #setting-long-break-duration, #setting-auto-advance';
-export function applyTimerControl() {
+function applyTimerControl() {
     const runs = here.isHost || here.isActing;
     setRunsTimer(runs);
     document.body.classList.toggle('runs-timer', runs);
@@ -83,8 +76,7 @@ export function applyTimerControl() {
     byId<HTMLElement>('timer-runner').textContent = runs ? '' : here.hostId ? `${host || 'The host'} runs the timer.` : 'The host runs the timer.';
 }
 
-// Reads who hosts from the database, the only source trusted, and says what changed.
-// `name` comes with the room's message about the change, for the note.
+// Reads who hosts from the database, the only source trusted, and says what changed. `name` is for the note.
 export async function syncHost(name = '', announce = true) {
     const room = () => supabase.from('rooms').select('created_by, host_away, acting_host').eq('room_code', here.code).maybeSingle();
     let { data, error } = await room();
@@ -179,8 +171,7 @@ async function removeFromRoom() {
     notify(`${partners[userId]?.username || 'They'} was removed from the room.`);
     refreshBoard();
 }
-// Anyone could send a "removed" message, so it is only a hint. The database
-// decides: if it still lets us in, the message was not real and is ignored.
+// Anyone could send a "removed" message, so it is only a hint: if the database still lets us in, it is ignored.
 export async function confirmRemoval() {
     const { error } = await supabase.rpc('join_room', { p_room_code: here.code, p_pin: here.pin });
     if (!error?.message?.includes('Removed')) return;

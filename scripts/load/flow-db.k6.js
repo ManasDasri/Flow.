@@ -1,14 +1,9 @@
-// Load test: how many database requests per second Flow's project handles, with no
-// Realtime connection cap in the way. Mostly room_send (what rooms do all day), plus the
-// reads a join makes. Same setup as flow-rooms.k6.js; see scripts/load/README.md.
-//
-//   k6 run -e PEAK=300 scripts/load/flow-db.k6.js
+// Load test: database requests per second, mostly room_send (see README.md): k6 run -e PEAK=300 scripts/load/flow-db.k6.js
 // fixmyslop-ignore[deps/phantom-import]: k6/* modules are built into the k6 binary (k6 run), not npm packages.
 import http from 'k6/http';
 import { sleep } from 'k6';
 import { Trend, Rate } from 'k6/metrics';
-// A whole number in [0, n) from the Web Crypto API, without modulo bias: draws past the
-// last full multiple of n are thrown away (CodeQL js/insecure-randomness, js/biased-cryptographic-random).
+// A whole number in [0, n) without modulo bias: draws past the last full multiple of n are thrown away (CodeQL).
 const randomInt = (n) => {
     const limit = 2 ** 32 - (2 ** 32 % n);
     let x;

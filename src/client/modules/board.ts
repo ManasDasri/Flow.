@@ -1,5 +1,4 @@
-// The study-groups board: rooms open right now, and groups planned for later.
-// Requires sql/005 and sql/006.
+// The study-groups board: rooms open right now, and groups planned for later. Requires sql/005 and sql/006.
 import type { GroupDetails, OpenRoom, PlannedGroup } from '../types';
 import { getSupabase } from './supabase';
 
@@ -9,11 +8,9 @@ export * from './board-options';
 const OPEN = 'id, host_id, host_name, topic, subject, camera, vibe, seats, seats_taken, closed, timer_mode, timer_ends_at, last_seen, away_until, acting_name';
 const PLANNED = 'id, host_id, host_name, topic, subject, camera, vibe, seats, starts_at, going';
 
-// A listing is live while its host's room checks in (every 45 s), or while its
-// host has stepped away (sql/012). The database stops handing out seats after
-// that, but still shows a host their own expired listing, so those go here too.
+// A listing is live while its room checks in (every 45 s) or its host is away; the database still shows hosts their expired ones.
 const LIVE_FOR_MS = 2 * 60 * 1000;
-export const isLive = (room: Pick<OpenRoom, 'last_seen' | 'away_until'>, now = Date.now()) =>
+const isLive = (room: Pick<OpenRoom, 'last_seen' | 'away_until'>, now = Date.now()) =>
     now - new Date(room.last_seen).getTime() < LIVE_FOR_MS || (!!room.away_until && new Date(room.away_until).getTime() > now);
 
 // Who is hosting, for the board: the host, someone standing in, or nobody yet.
@@ -53,10 +50,7 @@ export const setGoing = (groupId: string, userId: string, going: boolean) => goi
 export const report = async (kind: 'open' | 'planned', target: string, topic: string) =>
     !(await getSupabase().from('reports').insert({ kind, target, topic, reason: null })).error;
 
-// One listing per host; listing again replaces the previous one.
-// Deliberately delete-then-insert, not upsert: an upsert has to read the columns
-// it overwrites, and room_id is not readable by anyone (see sql/005), so the
-// database refuses it. A plain insert only needs permission to write.
+// One listing per host. Delete then insert, not upsert: an upsert reads room_id, which nobody may read (sql/005).
 export async function listRoom(listing: GroupDetails & { host_id: string; room_id: string; seats_taken: number; closed: boolean; timer_mode: string | null; timer_ends_at: string | null }) {
     await getSupabase().from('open_rooms').delete().eq('host_id', listing.host_id);
     const { error } = await getSupabase().from('open_rooms').insert(listing);
@@ -64,9 +58,7 @@ export async function listRoom(listing: GroupDetails & { host_id: string; room_i
     return error ? (error.message.includes('row-level security') ? 'locked' : 'failed') : 'listed';
 }
 
-// Called on a timer while the host is in the room: who is here, and what the
-// clock is doing. The database stamps last_seen itself, and a listing nobody
-// refreshes drops off the board after two minutes.
+// Called on a timer while the host is in the room; a listing nobody refreshes drops off the board after two minutes.
 export const refreshListing = (hostId: string, live: { seats_taken: number; timer_mode: string | null; timer_ends_at: string | null; host_name?: string }) =>
     getSupabase().from('open_rooms').update(live).eq('host_id', hostId);
 export const setClosed = (hostId: string, closed: boolean) => getSupabase().from('open_rooms').update({ closed }).eq('host_id', hostId);
@@ -89,11 +81,7 @@ export function statusOf(room: Pick<OpenRoom, 'timer_mode' | 'timer_ends_at'>, n
     return `${focus ? 'Focusing' : 'On a break'}, ${minutes} min left`;
 }
 
-// Calls back whenever a listing or plan changes, so open boards stay current without polling.
-// The database pings the private "board" channel whenever a listing or plan
-// changes (sql/010), and the page fetches the board again. Pings arrive in
-// bursts, so they are gathered for a moment. The database sends at most two a
-// second, so a second look a second later catches a change that was held back.
+// Refetches the board when the database pings it (sql/010). Pings are gathered, and a second look catches any held back.
 export function watchBoard(onChange: () => void) {
     let soon: ReturnType<typeof setTimeout> | undefined, again: ReturnType<typeof setTimeout> | undefined;
     return getSupabase().channel('board', { config: { private: true } })

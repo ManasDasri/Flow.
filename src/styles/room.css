@@ -1,5 +1,4 @@
-/* The study room. A sky across the top, the session clock standing under its sun,
-   people in the middle, tools on the right. */
+/* The study room: a sky across the top, the clock under its sun, people in the middle, tools on the right. */
 
 @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } }
 @keyframes scaleIn { from { opacity: 0; transform: scale(.98); } }
@@ -13,8 +12,7 @@
 /* On a break the sun becomes a breathing pacer. */
 /* fixmyslop-ignore[ui/gimmick-animation]: the pace to breathe to during a break, not decoration; reduced motion stops it. */
 body[data-timer="break"] .sun { animation: breathe 10s ease-in-out infinite; }
-/* Breaks: the room exhales. The sky warms, the sun gets more room, other people's tiles soften.
-   Going into a break eases in slowly; coming back to focus is a little quicker. Reduced motion skips the easing (global.css). */
+/* Breaks: the sky warms, the sun gets more room and other tiles soften, slowly in and a little quicker back. */
 .room-page .sky { transition: filter 1.2s var(--ease); }
 body.room-page[data-timer="break"] .sky { filter: sepia(.14) saturate(1.12) brightness(1.07); transition-duration: 2.4s; }
 body[data-timer="break"] .sun { width: calc(var(--sun-size) * 1.12); }
@@ -161,8 +159,7 @@ body[data-timer="break"] .breath { display: block; }
 .name-tag { position: absolute; left: 10px; top: 10px; z-index: 20; display: flex; align-items: center; gap: 7px; max-width: calc(100% - 20px); padding: 5px 11px; border-radius: 999px; background: #000a; color: #fff; font-size: .82rem; font-weight: 600; }
 .name-tag small { font-size: .82rem; font-weight: 400; opacity: .8; white-space: nowrap; }
 .host-badge { padding: 1px 7px; border-radius: 999px; background: var(--sun); color: #1a1a1a; font-size: .76rem; font-weight: 700; }
-/* Camera off: a flat block in the person's own colour with their initial set large.
-   Deliberately nothing like the sun, so nobody mistakes a tile for the timer. */
+/* Camera off: a flat block in the person's own colour with their initial, so nobody mistakes a tile for the timer. */
 .dummy-placeholder {
     --tint: oklch(from var(--primary) l c calc(h + var(--shift, 0)));
     position: absolute; inset: 0; z-index: 10; container-type: size; display: grid; place-items: center;
@@ -213,9 +210,7 @@ body[data-timer="break"] .breath { display: block; }
 .reaction-bar .icon-btn { width: 34px; height: 34px; background: transparent; font-size: 15px; }
 .reactions-menu:not([open]) .reaction-bar { display: none; }
 .media-controls { position: absolute; bottom: 10px; right: 10px; z-index: 20; display: flex; gap: 8px; }
-/* Small tiles (focus mode, the row under a pinned tile): smaller controls, your own name tag
-   dropped (it's your tile), and with a mouse the controls show only while you point at the
-   tile, unless you're away or your mic or camera is off, so they don't sit on your face. */
+/* Small tiles: smaller controls, no name tag on your own, and with a mouse the controls show on hover unless something is off. */
 .video-wrapper { container: tile / inline-size; }
 @container tile (max-width: 260px) {
     .name-tag { top: 6px; left: 6px; gap: 5px; padding: 3px 8px; font-size: .76rem; }
@@ -360,8 +355,7 @@ body:not(.is-host) #room-settings-btn { display: none; }
 .board-form .check { margin: 14px 0 0; }
 
 
-/* Home: profile on the left, three ways in on the right, all of it one block that never scrolls.
-   A strip of sky stays clear above it, with the sun parked in the corner like it owns the place. */
+/* Home: profile on the left, three ways in on the right, one block that never scrolls, with a strip of sky above. */
 .room-page:has(#join-modal:not(.hidden)) { --home-top: clamp(20px, 13vh, 128px); --sun-x: 86%; --sun-size: clamp(52px, 8.5vh, 92px); overflow: hidden; }
 #join-modal { width: min(1160px, 100%); max-height: calc(100dvh - var(--home-top) - 20px); padding: 0; display: grid; grid-template-columns: 300px minmax(0, 1fr); overflow-y: auto; } /* ponytail: inner scroll is the safety net for tiny laptops, not the plan */
 .home-profile { display: flex; flex-direction: column; gap: 18px; padding: 28px 26px 22px; border-radius: var(--radius-lg) 0 0 var(--radius-lg); background: var(--card); }
@@ -679,8 +673,7 @@ body.focus-active :is(.app-header, .right-sidebar, .stage-header, .checklist, .t
 .timer-runner:empty { display: none; }
 .timer-controls .icon-btn:disabled, .timer-modes .mode-btn:disabled { opacity: .45; cursor: not-allowed; }
 
-/* A year of focus, like GitHub's contribution graph. The newest weeks sit on the right; when
-   there isn't room for all 53, the oldest are the ones cut off. */
+/* A year of focus, like GitHub's contribution graph. When there isn't room for all 53 weeks, the oldest are cut off. */
 .modal.profile { width: min(760px, 100%); }
 .heatmap { margin: 0; }
 .heatmap-grid { display: grid; grid-template-columns: repeat(26, minmax(0, 10px)); grid-template-rows: 14px; grid-auto-rows: auto; gap: 3px; }

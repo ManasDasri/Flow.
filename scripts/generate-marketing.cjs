@@ -1,7 +1,4 @@
-// Renders the launch kit's images from the real site: 1600 × 900 stills (the 16:9
-// shape X/Twitter and LinkedIn show without cropping) and a short demo GIF.
-// Uses the production build with the offline fixture, so nothing here touches real data.
-//   npm run build && npm run marketing:images
+// The launch kit's 1600 × 900 stills and demo GIF, from the offline fixture: npm run build && npm run marketing:images
 const { chromium } = require('playwright');
 const { once } = require('node:events');
 const { mkdirSync, rmSync, readdirSync } = require('node:fs');

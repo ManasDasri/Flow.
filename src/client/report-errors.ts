@@ -1,6 +1,4 @@
-// Tells Flow about errors in visitors' browsers, so breakage is seen before anyone has to
-// email about it. Reports go to Flow's own /api/errors, which writes them to the server
-// logs (Vercel → Logs); nothing goes to a third party. A few per page at most, each once.
+// Reports visitors' browser errors to Flow's own /api/errors (Vercel → Logs), a few per page at most, each once.
 import { describeError, type ErrorReport } from './modules/error-report';
 
 if (!import.meta.env.DEV) {

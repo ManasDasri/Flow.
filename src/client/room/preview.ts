@@ -1,6 +1,4 @@
-// "Ready to join?": your camera before anyone in the room can see you, with switches
-// for the camera and microphone. It starts the room's own stream (initMedia), so the
-// browser asks for permission once and the choice carries straight into the room.
+// "Ready to join?": your camera before anyone can see you. It starts the room's own stream, so the browser asks once.
 import { byId, on } from '../dom';
 import { hideLoader } from '../loader';
 import { openModal, closeModal } from '../modules/feedback';

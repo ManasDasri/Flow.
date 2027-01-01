@@ -1,6 +1,4 @@
-// What the PR review comment checks (rules only; tested in scripts/automation.test.cjs).
-// It reads the pull request and its linked issue through the API and never runs code
-// from the pull request, which is what makes it safe to run with write access.
+// The PR review comment's rules. It never runs code from the pull request, which makes it safe to run with write access.
 const MARKER = '<!-- flow-pr-review -->';
 const LARGE = 800;
 

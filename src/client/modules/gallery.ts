@@ -1,6 +1,4 @@
-// The biggest tiles that fit a space, as video-call galleries do: try every column count,
-// and keep the one whose tiles come out widest once both the width and the height of the
-// space, and the tiles' shape, have had their say.
+// The biggest tiles that fit a space: try every column count and keep the one whose tiles come out widest.
 export function fitGallery(count: number, width: number, height: number, gap: number, ratio = 4 / 3) {
     let best = { columns: 1, tileWidth: 0 };
     for (let columns = 1; columns <= Math.max(1, count); columns++) {

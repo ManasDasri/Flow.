@@ -1,6 +1,4 @@
-// Browser storage can be switched off (site data blocked), and then every call throws, even
-// naming localStorage. Flow keeps only conveniences there, so a blocked store reads as empty
-// and writes are dropped: the page carries on, it just won't remember.
+// With site data blocked, every storage call throws. Flow keeps only conveniences there, so reads come back empty and writes are dropped.
 type Kind = 'local' | 'session';
 const store = (kind: Kind) => kind === 'local' ? localStorage : sessionStorage;
 export function read(key: string, kind: Kind = 'local'): string | null {

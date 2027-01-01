@@ -1,5 +1,4 @@
-// Home, before you join a room: your name, your week, groups with a free seat,
-// and the "Start a room" card.
+// Home, before you join a room: your name, your week, groups with a free seat, and the "Start a room" card.
 import type { GroupDetails } from '../types';
 import { byId, on } from '../dom';
 import { setMarkup } from '../modules/markup';
@@ -62,8 +61,7 @@ export async function showHome(user: { id: string; email: string }, actions: Hom
         byId<HTMLElement>('home-stats').replaceChildren(Object.assign(document.createElement('p'), { className: 'home-fresh', textContent: 'Your focus time could not be loaded. Refresh to try again.' }));
     });
 
-    // Where the heatmap can't fit inline, it waits behind a button and opens as a panel inside the block,
-    // because Home doesn't scroll, not even for a very good streak.
+    // Where the heatmap can't fit inline, it opens as a panel from a button, because Home doesn't scroll.
     const stats = byId<HTMLElement>('home-stats');
     const yearButton = () => stats.querySelector<HTMLButtonElement>('.home-year-btn');
     const showYear = (open: boolean) => { stats.classList.toggle('year-open', open); yearButton()?.setAttribute('aria-expanded', String(open)); };

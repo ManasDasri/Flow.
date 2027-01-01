@@ -19,8 +19,7 @@ const SUPABASE_KEY = process.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY || supabaseDefa
 // Server-only. With it, usage is recorded by the server (sql/016) and browsers cannot touch the quota.
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 
-// One definition of the security headers: vercel.json sends them from the CDN,
-// and this applies the same list when Express serves the site itself.
+// One definition of the security headers: vercel.json sends them from the CDN, and Express applies the same list.
 const securityHeaders = hostingHeaders.find(rule => rule.source === '/(.*)').headers;
 app.use((req, res, next) => {
     for (const { key, value } of securityHeaders) res.set(key, value);
@@ -35,10 +34,7 @@ app.use('/api', (req, res, next) => {
     next();
 });
 
-// Both endpoints spend provider credit, so they only answer signed-in Flow
-// users, within a per-account quota. One database call does both: api_allow()
-// (sql/008) runs as the caller, so it fails without a valid token, and it
-// counts the request in one place for every server instance.
+// Both endpoints spend provider credit, so api_allow() (sql/008) checks the caller's token and counts their quota in one call.
 const refuse = (res, status, text) => res.status(status).json({ text, error: text });
 const supabaseCall = (path, token, body) => fetch(SUPABASE_URL + path, {
     method: body ? 'POST' : 'GET',
@@ -46,8 +42,7 @@ const supabaseCall = (path, token, body) => fetch(SUPABASE_URL + path, {
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(4000)
 });
-// The server's own call to the quota. Newer Supabase secret keys (sb_secret_…) go in the
-// apikey header only; the older service_role JWT is also sent as the bearer token.
+// The server's own quota call. Newer secret keys (sb_secret_…) go in apikey only; the older JWT is also the bearer token.
 const serviceQuota = (userId, kind) => fetch(SUPABASE_URL + '/rest/v1/rpc/api_allow_for', {
     method: 'POST',
     headers: { apikey: SERVICE_KEY, ...(SERVICE_KEY.startsWith('sb_') ? {} : { Authorization: 'Bearer ' + SERVICE_KEY }), 'Content-Type': 'application/json' },
@@ -93,8 +88,7 @@ const limiter = max => rateLimit({
 const hasGroqApiKey = Boolean(process.env.GROQ_API_KEY && process.env.GROQ_API_KEY !== 'your_groq_api_key_here');
 const groq = hasGroqApiKey ? new Groq({ apiKey: process.env.GROQ_API_KEY, timeout: 15000, maxRetries: 0 }) : null;
 
-// The assistant can set a reminder for the person asking. It only describes the
-// reminder; normalizeReminder() decides what is acceptable and when it is due.
+// The assistant can set a reminder, but only describes it: normalizeReminder() decides what is acceptable and when it is due.
 const REMINDER_TOOL = {
     type: 'function',
     function: {
@@ -113,8 +107,7 @@ const REMINDER_TOOL = {
     }
 };
 
-// Turns the model's description into a reminder the browser can schedule, or null.
-// `tz` is the browser's getTimezoneOffset(): minutes to add to local time to get UTC.
+// Turns the model's description into a reminder, or null. `tz` is getTimezoneOffset(): minutes to add to get UTC.
 function normalizeReminder(args, { now = Date.now(), tz = 0 } = {}) {
     const text = typeof args?.text === 'string' ? args.text.trim().slice(0, 120) : '';
     if (!text) return null;
@@ -132,8 +125,7 @@ function normalizeReminder(args, { now = Date.now(), tz = 0 } = {}) {
     return null;
 }
 
-// The README's visitor badge, in shields.io's endpoint format. One public number, cached for an hour,
-// so a popular README costs Supabase one call an hour instead of one per glance.
+// The README's visitor badge, in shields.io's format, cached so a popular README costs Supabase one call an hour.
 app.get('/api/visitors', limiter(60), async (req, res) => {
     try {
         const response = await fetch(SUPABASE_URL + '/rest/v1/rpc/visitor_count', { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(5000) });
@@ -146,10 +138,7 @@ app.get('/api/visitors', limiter(60), async (req, res) => {
     }
 });
 
-// Errors from visitors' browsers (src/client/report-errors.ts), written to the server logs
-// as one JSON line each, where Vercel's Logs page shows them. Open to everyone (errors
-// happen before sign-in too), so it is rate-limited, size-capped, and only keeps known
-// fields of known lengths; JSON.stringify also stops anyone forging extra log lines.
+// Browser errors, logged as one JSON line each. Open to everyone, so rate-limited, size-capped and cut to known fields.
 const text = (value, max) => typeof value === 'string' ? value.slice(0, max) : '';
 app.post('/api/errors', limiter(30), (req, res) => {
     const body = req.body;

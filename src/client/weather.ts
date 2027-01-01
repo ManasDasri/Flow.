@@ -1,6 +1,4 @@
-// The weather in setup's window: whatever soundscape you pick, played in the sky. Drawn on a canvas so it can
-// look like the real thing (depth, glow, splashes) rather than stripes. Runs only while a sound is picked and the
-// tab is visible; with reduced motion it draws one still frame.
+// The weather in setup's window: the soundscape you pick, drawn on a canvas. One still frame with reduced motion.
 type Kind = '' | 'rain' | 'ocean' | 'fire' | 'wind' | 'night' | 'deep';
 type P = { x: number; y: number; vx: number; vy: number; size: number; life: number; age: number; depth: number; phase: number };
 

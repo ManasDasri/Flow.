@@ -1,15 +1,4 @@
-// Load test: people studying in Flow rooms, doing what an open room tab does.
-// Run against a separate Supabase project (never production); see scripts/load/README.md.
-//
-//   k6 run -e PEOPLE=100 -e GROUP=5 scripts/load/flow-rooms.k6.js
-//
-// Each virtual user is one signed-in person:
-//   Home      profile, today's focus, the board
-//   Join      join_room, who hosts, is it listed, the saved timer, tasks
-//   In room   one Realtime connection with the room and board channels, presence,
-//             a heartbeat through room_send every 20 s, and while the timer runs a
-//             timer sync every 10 s (src/client/modules/timer.ts), as every member does;
-//             hosts of listed rooms refresh the listing every 45 s; focus saved every 5 min.
+// Load test: people in rooms, never on production (see README.md): k6 run -e PEOPLE=100 -e GROUP=5 scripts/load/flow-rooms.k6.js
 // fixmyslop-ignore[deps/phantom-import]: k6/* modules are built into the k6 binary (k6 run), not npm packages.
 import http from 'k6/http';
 import { sleep } from 'k6';
@@ -17,8 +6,7 @@ import { WebSocket } from 'k6/websockets';
 import { setInterval, setTimeout, clearInterval } from 'k6/timers';
 import { Trend, Counter, Rate } from 'k6/metrics';
 import exec from 'k6/execution';
-// A whole number in [0, n) from the Web Crypto API, without modulo bias: draws past the
-// last full multiple of n are thrown away (CodeQL js/insecure-randomness, js/biased-cryptographic-random).
+// A whole number in [0, n) without modulo bias: draws past the last full multiple of n are thrown away (CodeQL).
 const randomInt = (n) => {
     const limit = 2 ** 32 - (2 ** 32 % n);
     let x;
@@ -37,8 +25,7 @@ const RAMP_S = Number(__ENV.RAMP_S || 60);
 const HOLD_S = Number(__ENV.HOLD_S || 180);
 if (!URL || !KEY || !PASSWORD) throw new Error('Set SUPABASE_URL, SUPABASE_KEY and LOAD_PASSWORD (see README.md)');
 if (/mrjtkxwenqswbjplmzko/.test(URL)) throw new Error('That is the production project. Load tests run against flow-loadtest only.');
-// Free-plan limits (200 Realtime connections) are shared by every project in the organisation,
-// production included. Going past them once started a usage grace period; see README.md.
+// The free plan's 200 Realtime connections are shared with production, and going past them started a grace period (README.md).
 if (PEOPLE > 150 && __ENV.OVER_QUOTA !== 'yes') throw new Error('Over 150 people can push the whole Supabase organisation past its Realtime limit. Set OVER_QUOTA=yes only on a paid plan or a separate organisation.');
 
 export const options = {
@@ -73,8 +60,7 @@ const email = (i) => `load${String(i + 1).padStart(4, '0')}@example.test`;
 
 // Sign everyone in, and have each room's host create and (sometimes) list the room.
 export function setup() {
-    // A few at a time, backing off on 429: Supabase limits bursts of sign-ins from one address,
-    // and real people don't all sign in in the same second.
+    // A few at a time, backing off on 429: Supabase limits bursts of sign-ins from one address.
     const people = [];
     for (let i = 0; i < PEOPLE; i++) {
         let response;

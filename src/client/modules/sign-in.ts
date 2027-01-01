@@ -1,17 +1,10 @@
-// The ways in that leave Flow and come back: GitHub or Google (Supabase OAuth),
-// which return to /login.html, and the verification email, whose link opens
-// /verify.html. Both finish through completeSignIn(): a new account gets the name
-// typed during setup, and an invite carries on to its room.
-import defaults from '../../../supabase.config.json';
+// The ways in that leave Flow and come back: GitHub, Google and the verification email. All finish through completeSignIn().
 import supabase from './supabase';
 import { markSignedIn } from './session';
 import { saveDisplayName } from './profile';
 import { read, write } from './storage';
 
 type Provider = 'github' | 'google';
-const KNOWN: readonly string[] = ['github', 'google'];
-// Only the providers switched on for this Supabase project (Authentication → Sign In / Providers).
-export const PROVIDERS = ((defaults as { oauthProviders?: string[] }).oauthProviders ?? []).filter((p): p is Provider => KNOWN.includes(p));
 
 // An invite survives a sign-up that finishes elsewhere (the email may be opened in another tab).
 const INVITE = 'flow_invite_room';
@@ -21,7 +14,7 @@ export function rememberInvite() {
     write(INVITE, room || null); // storage blocked: the invite is lost, Home still works
 }
 
-export async function continueWith(provider: Provider) {
+async function continueWith(provider: Provider) {
     // Only the invite survives the round trip; nothing else rides along in the address.
     const room = new URLSearchParams(location.search).get('room');
     const back = new URL('/login.html', location.origin);
@@ -37,8 +30,7 @@ export async function finishOAuth(): Promise<string | null> {
     return user ? completeSignIn(user) : null;
 }
 
-// Someone is now signed in: note it, save the name from setup, and return where to go next.
-// `keepName` is false when this browser can't tell the account is the one it set up.
+// Someone is now signed in: returns where to go next. `keepName` is false when this may not be the account set up here.
 export async function completeSignIn(user: { id: string }, keepName = true): Promise<string> {
     markSignedIn();
     const pendingName = keepName ? read('flow_pending_name') : null;

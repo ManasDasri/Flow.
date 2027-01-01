@@ -4,8 +4,7 @@ import Head from '../components/Head.astro';
 import Loader from '../components/Loader.astro';
 interface Props { title?: string; bodyClass?: string; page?: string; }
 const { title, bodyClass, page } = Astro.props;
-// `npm run dev:demo` swaps Supabase for the test fixture so the app runs offline.
-// import.meta.env.DEV is false in every build, so this never ships.
+// `npm run dev:demo` swaps Supabase for the test fixture. import.meta.env.DEV is false in every build, so this never ships.
 const demo = import.meta.env.DEV && process.env.FLOW_DEMO ? readFileSync('scripts/supabase-fixture.js', 'utf8') : null;
 ---
 <!doctype html>

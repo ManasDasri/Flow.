@@ -1,7 +1,4 @@
-// Checks the live site and its Supabase project from the outside, using only public
-// endpoints, so settings that live outside this repository can't drift unnoticed:
-// a missing page, a migration that wasn't run, a sign-in provider that isn't switched
-// on, email confirmation without its page. Run: `npm run check:live` (or daily in CI).
+// Checks the live site and its Supabase project through public endpoints, for settings that live outside this repository.
 const config = require('../supabase.config.json');
 
 const SITE = process.env.FLOW_SITE || 'https://flow-study.me';
@@ -30,8 +27,7 @@ async function main() {
     check(enabled.includes('email'), 'Email sign-in is switched on');
     if (!settings.mailer_autoconfirm) check((await get(SITE + '/verify.html')).ok, 'Email confirmation is on, and its page exists');
 
-    // The captcha: on in Supabase only once the site has its key, or every sign-in is refused.
-    // An empty email sends nothing; with the captcha on, it's refused for the missing token first.
+    // The captcha may be on in Supabase only once the site has its key. An empty email sends nothing, and shows which it is.
     const recover = await (await get(`${config.url}/auth/v1/recover`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: '{"email":""}' })).json();
     if (recover.error_code === 'captcha_failed') check(!!config.captchaSiteKey, 'The captcha is on in Supabase, and the site has its key');
     // Exact source in each directive Turnstile needs (its script, and the iframe it draws), not a substring of the header.
@@ -49,8 +45,7 @@ async function main() {
         const response = await read(table);
         check(!response.ok, `${table} is closed to signed-out visitors (${response.status})`);
     }
-    // Migrations are in. A function signed-out visitors may not call answers 401; one that
-    // doesn't exist answers 404. (Signed-out visitors can't read rooms at all, so a column can't be checked.)
+    // Migrations are in: a function signed-out visitors may not call answers 401, and one that doesn't exist 404.
     const rpc = (name, body) => get(`${config.url}/rest/v1/rpc/${name}`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     for (const [name, body, migration] of [
         ['api_allow_for', { p_user: '00000000-0000-0000-0000-000000000000', p_kind: 'ai' }, 'sql/016'],

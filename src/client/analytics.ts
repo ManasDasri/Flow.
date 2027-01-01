@@ -1,6 +1,4 @@
-// Vercel Web Analytics (page views) and Speed Insights (load times), loaded natively:
-// no package, and no cookies. Local development and self-hosted copies send nothing.
-// Page addresses are reported without their query or fragment, so room codes never leave.
+// Vercel Web Analytics and Speed Insights, without cookies, on the hosted site only. Queries are cut, so room codes never leave.
 if (location.hostname === 'flow-study.me' || location.hostname.endsWith('.vercel.app')) {
     type Queue = ((...args: unknown[]) => void) & { q?: unknown[] };
     const scrub = <T extends { url: string }>(event: T) => {

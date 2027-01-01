@@ -1,6 +1,4 @@
-/* Setup: a window into the room you're making on the left, one question at a time on the right, nothing to scroll.
-   Each answer adds to the window: your tile stands on the ground, the sky changes, the clock sets, the weather
-   plays. On the length step the sun is the handle. Phones get the window as a strip across the top. */
+/* Setup: a window into your room on the left, one question at a time on the right. Phones get the window as a strip on top. */
 .start { --panel: 42%; --horizon: 68%; --sun-size: clamp(96px, 18svh, 180px); --sun-y: .5; position: relative; height: 100svh; overflow: hidden; }
 .start .sun { transition: top .7s var(--ease), left .9s var(--ease), width .9s var(--ease); }
 /* On the length step the sun becomes a handle. */

@@ -1,6 +1,4 @@
-// The room's notification centre: a bell with an unread count and a short list
-// of what happened while you were looking elsewhere. Nothing is stored; it
-// lives for this visit.
+// The room's notification centre: a bell, an unread count and a short list. Nothing is stored; it lives for this visit.
 import { byId } from '../dom';
 
 interface Action { label: string; run: () => void; }
@@ -39,10 +37,7 @@ export function refreshEmpty() {
     byId<HTMLElement>('notify-empty').classList.toggle('hidden', notes.length > 0 || !!(reminders && !reminders.classList.contains('hidden')));
 }
 
-// Adds a line to the centre. Text is always inserted as text, never as markup.
-// `action` makes the whole line clickable; a `{ label, run }` adds a small button instead.
-// `quiet` notes (someone joined or left, which the tiles already show) are listed without
-// raising the red count, so the badge only asks for attention when something needs you.
+// Adds a line, always as text. `action` makes it clickable, `{ label, run }` adds a button, and `quiet` skips the red count.
 export function pushNote(text: string, action?: (() => void) | Action, quiet = false) {
     notes.unshift({ text: text.slice(0, 160), at: Date.now(), ...(typeof action === 'function' ? { action } : action ? { button: action } : {}) });
     notes.length = Math.min(notes.length, MAX_NOTES);
@@ -62,8 +57,7 @@ export function systemNotify(title: string, body: string) {
 export function initNotifications() {
     panel().addEventListener('toggle', () => { if (panel().open) { unread = 0; render(); } });
     byId<HTMLButtonElement>('notify-clear').addEventListener('click', () => { notes.length = 0; unread = 0; render(); });
-    // Clicking anywhere else closes the list, like any menu.
-    // (A click on something the panel has just re-drawn, such as Snooze, still counts as inside.)
+    // Clicking anywhere else closes the list. A click on something the panel has just redrawn still counts as inside.
     document.addEventListener('click', event => {
         const target = event.target as Node;
         if (panel().open && target.isConnected && !panel().contains(target)) panel().open = false;

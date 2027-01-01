@@ -1,7 +1,4 @@
-// The rules for /take and /drop on issues, kept apart from GitHub so they can be tested
-// (scripts/automation.test.cjs). An issue goes to someone who has first said, in a
-// comment of its own, how they would approach it: the owner can then pick between
-// plans instead of between the fastest typists.
+// The rules for /take and /drop: an issue goes to someone who has first described their approach in a comment.
 const MIN_APPROACH_WORDS = 20;
 const words = text => (text.trim().match(/\S+/g) || []).length;
 const isCommand = text => /^\s*\/(take|drop)\b/i.test(text);

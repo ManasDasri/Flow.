@@ -1,10 +1,6 @@
 name: Pull request check
 
-# Posts one comment on each pull request: is an issue linked, is it assigned to the
-# author (via /take), is the description filled in, how big is the change. It also
-# requests a review from the maintainer, since contributors on forks can't do that themselves.
-# pull_request_target lets this comment on pull requests from forks. It never checks
-# out the pull request's code: only the base branch's rules, and API reads.
+# pull_request_target, to comment on PRs from forks. It never checks out their code: only the base branch's rules, and API reads.
 on:
   pull_request_target:
     types: [opened, edited, synchronize, reopened]

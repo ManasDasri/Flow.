@@ -7,9 +7,7 @@ export default defineConfig({
     output: 'static',
     build: { format: 'file' },
     vite: {
-        // Never inline a script into the page: the Content-Security-Policy forbids inline scripts.
-        // esbuild, not Lightning CSS, minifies the CSS: Lightning folds animation-timeline into the animation
-        // shorthand, which Chrome rejects, and every scroll-driven animation silently stops (the nav pill, the footer sunset).
+        // No inline scripts: the CSP forbids them. esbuild, as Lightning CSS breaks every scroll-driven animation in Chrome.
         build: { assetsInlineLimit: 0, cssMinify: 'esbuild' },
         plugins: [{
             name: 'flow-local-api',

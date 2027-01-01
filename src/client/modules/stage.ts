@@ -11,8 +11,7 @@ const videoGrid = byId<HTMLElement>('video-grid');
 const wrapperFor = (userId: string) =>
     document.getElementById(userId === getMyUserId() ? 'video-wrapper-local' : `video-wrapper-${userId}`);
 
-// Creates the tile on first sight and keeps its name current afterwards.
-// Built with DOM calls, so a hostile display name is only ever text.
+// Creates the tile on first sight and keeps its name current. Built with DOM calls, so a hostile name is only ever text.
 export function ensureTile(userId: string, partner?: Participant) {
     const name = partner?.username || 'Partner';
     let video = document.getElementById(`video-${userId}`) as HTMLVideoElement | null;
@@ -87,8 +86,7 @@ export function attachStream(userId: string, stream: MediaStream, partner?: Part
     });
 }
 
-// Shown the moment someone's presence drops. If they are back within the grace
-// period the note is removed and the tile carries on as if nothing happened.
+// Shown the moment someone's presence drops, and removed if they are back within the grace period.
 export function markLeft(userId: string, left: boolean, name = 'Your partner') {
     const wrapper = document.getElementById(`video-wrapper-${userId}`);
     if (!wrapper) return;
@@ -109,10 +107,9 @@ export const removeTile = (userId: string) => {
     document.getElementById(`video-wrapper-${userId}`)?.remove();
 };
 
-// Pinning is your own view only: the pinned tile takes the stage and everyone else
-// becomes a row of small tiles below it. Pin it again, or pin someone else, to change it.
+// Pinning is your own view only: the pinned tile takes the stage and the others become a row of small tiles.
 let pinnedId: string | null = null;
-export function pinTile(userId: string | null) {
+function pinTile(userId: string | null) {
     pinnedId = userId;
     document.querySelectorAll<HTMLElement>('#video-grid .video-wrapper').forEach(wrapper => {
         const pinned = !!userId && wrapper.id === `video-wrapper-${userId}`;
@@ -140,9 +137,7 @@ export function setMicOff(userId: string, off: boolean) {
 }
 export const setCameraOff = (userId: string, off: boolean) => document.getElementById(`dummy-${userId}`)?.classList.toggle('hidden', !off);
 
-// Reactions are thrown into the tile from a side, bounce off its edges and each
-// other, and settle on the floor: a few seconds of play, then they fade away.
-// Each tile runs one small simulation for all of its reactions.
+// Reactions are thrown into the tile, bounce, settle and fade. Each tile runs one small simulation for all of its own.
 type Body = { el: HTMLElement; x: number; y: number; vx: number; vy: number; spin: number; born: number };
 const LIFE = 4500, FADE_IN = 300, FADE_OUT = 800, R = 22, GRAVITY = 1700, BOUNCE = .6, MAX_PER_TILE = 14;
 const tiles = new WeakMap<HTMLElement, Body[]>();
@@ -234,10 +229,7 @@ export function setHandRaised(userId: string, raised: boolean) {
     else if (!raised) badge?.remove();
 }
 
-// On a desktop the stage has a fixed height, so the tiles grow to fill it instead of floating
-// in the middle. Not while a tile is pinned or in focus mode, which lay tiles out their own
-// way, nor on narrower screens, where the page scrolls. Tiles that would come out small keep
-// the ordinary grid, which scrolls.
+// On a desktop the tiles grow to fill the stage, except when pinned, in focus mode, or when they would come out small.
 const desktop = matchMedia('(min-width: 1051px)');
 function fitTiles() {
     const style = getComputedStyle(videoGrid);

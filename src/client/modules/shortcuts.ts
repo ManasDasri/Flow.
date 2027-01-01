@@ -1,5 +1,4 @@
-// Single-key room shortcuts. They never fire while the user is typing, has a
-// control focused, holds a modifier, or has a dialog open.
+// Single-key room shortcuts, which never fire while typing, on a focused control, with a modifier or in a dialog.
 export function initShortcuts(actions: Record<string, () => void>) {
     document.addEventListener('keydown', event => {
         if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || event.isComposing) return;

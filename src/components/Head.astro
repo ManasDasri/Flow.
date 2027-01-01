@@ -6,8 +6,7 @@ const { title = 'Flow | Study better, together', page = '' } = Astro.props;
 const description = 'A shared space for focused study. Set a timer, work on your goals, and study better together with Flow.';
 const image = 'https://flow-study.me/social-preview-lake.jpg';
 const imageAlt = 'flow-study.me, centered over a dreamy, blurred blue lake framed by soft green grasses.';
-// Every public page points at itself. The room is behind a login and has no
-// public content, so it (like the built index) keeps the home page.
+// Every public page points at itself. The room is behind a login, so it (like the built index) keeps the home page.
 const homePaths = new Set(['/index.html', '/room.html']);
 const pageUrl = new URL(homePaths.has(Astro.url.pathname) ? '/' : Astro.url.pathname, Astro.site ?? new URL('https://flow-study.me/'));
 ---

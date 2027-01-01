@@ -1,5 +1,4 @@
-// First-run setup. Each answer changes the page as it is given and is kept on
-// this device, so the first room already feels like the user's own.
+// First-run setup. Each answer changes the page at once and is kept on this device, for the first room.
 import { byId } from './dom';
 import { currentTheme, setTheme, type Theme } from './theme';
 import supabase from './modules/supabase';
@@ -113,8 +112,7 @@ sun.addEventListener('pointerdown', event => {
 });
 
 const setWeather = weather(byId<HTMLCanvasElement>('weather'), document.querySelector<HTMLElement>('.sun')!);
-// Sound: tapping a choice plays it straight away. A choice from an earlier visit is kept, silently,
-// though its weather shows in the window.
+// Tapping a sound plays it straight away. One from an earlier visit is kept silently, with its weather in the window.
 setSoundVolume(.35);
 sound = read('flow_sound') || '';
 document.body.dataset.sound = sound;
@@ -191,8 +189,7 @@ back.addEventListener('click', () => show(index - 1));
 // GitHub or Google on the last step: your choices are kept on this device for the round trip.
 bindSocialButtons(message => say(message), savePreferences);
 if (signedIn) byId<HTMLElement>('start-login').remove();
-// "Use a different email" on the inbox page comes back here with #account: the earlier answers
-// are still saved, so it goes straight to the email, with the old address there to fix or replace.
+// "Use a different email" comes back here with #account: earlier answers are saved, so go straight to the email.
 const retry = location.hash === '#account' && steps.includes('account') && !!firstName();
 if (retry) {
     const email = byId<HTMLInputElement>('start-email');

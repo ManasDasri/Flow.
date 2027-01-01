@@ -7,15 +7,12 @@ let mediaGeneration = 0;
 const peers: Record<string, RTCPeerConnection> = {};
 const makingOffer: Record<string, boolean> = {};
 const candidateQueues: Record<string, RTCIceCandidateInit[]> = {};
-// A real negotiation produces a few dozen candidates. Past this many from one
-// peer, the rest are ignored, so a flood cannot tie up the browser's ICE agent.
+// A real negotiation makes a few dozen candidates; the rest are ignored, so a flood can't tie up the browser's ICE agent.
 const MAX_CANDIDATES_PER_PEER = 200;
 const candidateCounts: Record<string, number> = {};
 const pendingPeers: Partial<Record<string, Promise<RTCPeerConnection>>> = {};
 const remoteStreams: Record<string, MediaStream> = {};
-// Every connection gets an id, sent with each of its messages. Someone who rejoins, or whose
-// side rebuilt the call after a network drop, sends a new one: the connection kept for their
-// old one can't take its messages (each is tied to the keys it started with), so it's replaced.
+// Every connection gets an id, sent with each message. A new id means their side rebuilt the call, so ours is replaced.
 const myConn: Record<string, string> = {};
 const theirConn: Record<string, string> = {};
 const startedAt: Record<string, number> = {};
@@ -33,18 +30,14 @@ let iceConfig = { ...DEFAULT_ICE };
 let fetchTurnPromise: Promise<void> | null = null;
 let hasRelay = false;
 
-// Hide my IP: calls go through the relay (TURN) server, so this browser only ever
-// offers the relay's address and the people in the room never learn its own.
-// Costs a little delay. Applies to calls set up after it changes.
+// Hide my IP: calls go through the relay (TURN), so others never learn this address. Applies to calls set up after it changes.
 let hideIp = false;
 export const setHideIp = (on: boolean) => { hideIp = on; };
 let onRelayUnavailable: (() => void) | undefined;
 export const whenRelayUnavailable = (run: () => void) => { onRelayUnavailable = run; };
 let warnedNoRelay = false;
 
-// Every signal is a database round trip (room_send), and they go out one at a time, so
-// a call's dozen or so candidates used to queue behind each other for a second or more.
-// They're gathered for 100 ms and sent together.
+// Every signal is a database round trip, one at a time, so candidates are gathered for 100 ms and sent together.
 const outgoingCandidates: Record<string, RTCIceCandidateInit[]> = {};
 const candidateFlush: Record<string, ReturnType<typeof setTimeout>> = {};
 function queueCandidate(userId: string, candidate: RTCIceCandidateInit | null) {
@@ -70,9 +63,7 @@ const serializeCandidate = (candidate: RTCIceCandidate | null) => {
     };
 };
 
-// The relay's credentials last an hour (server.js). A call set up later than that, as when a
-// laptop wakes from sleep and the call is rebuilt, needs fresh ones: with stale ones the relay
-// refuses it, and a call that needs the relay (hidden IP, strict networks) never connects.
+// The relay's credentials last an hour (server.js), and it refuses stale ones, so a call set up later needs fresh ones.
 const TURN_FRESH_MS = 50 * 60 * 1000;
 let turnFetchedAt = 0;
 const fetchTurnCredentials = async () => {
@@ -104,10 +95,7 @@ export const hasPeer = (userId: string) => !!peers[userId];
 export const isPeerConnected = (userId: string) => peers[userId]?.connectionState === 'connected';
 
 const NEGOTIATION_TIMEOUT_MS = 15000;
-// Whether anything is arriving, not what the connection says about itself: a live call always
-// carries some traffic (connection checks, receiver reports) even with the other camera off and
-// mic muted. A call that has been silent this long is dead whatever its state claims, as after a
-// Wi-Fi switch or a lost restart. Measured between samples, so a throttled tab can't fake silence.
+// A live call always carries some traffic, so one silent this long is dead, whatever its state says. Measured between samples.
 const SILENT_MS = 10000;
 const lastBytes: Record<string, number> = {}, lastHeardFrom: Record<string, number> = {}, lastSampled: Record<string, number> = {};
 export const sampleCalls = () => Promise.all(Object.entries(peers).map(async ([userId, pc]) => {
@@ -129,10 +117,8 @@ export const peerNeedsCall = (userId: string) => {
     return (lastSampled[userId] ?? 0) - (lastHeardFrom[userId] ?? startedAt[userId] ?? 0) > SILENT_MS;
 };
 
-// A new network (another Wi-Fi, a phone hotspot, a VPN) leaves every call on the old address.
-// An ICE restart moves the same call over, usually within a second or two, without a new tile.
-// Either side may send it; the offer-collision rules in handleSignal sort out both at once.
-export const restartCall = (userId: string) => {
+// A new network leaves calls on the old address; an ICE restart moves them over. handleSignal sorts out both sides sending it.
+const restartCall = (userId: string) => {
     const pc = peers[userId];
     if (!pc || pc.connectionState === 'closed') return;
     pc.restartIce();
@@ -227,8 +213,7 @@ export const initMedia = async (videoEl: HTMLVideoElement) => {
         watchCamera(localStream.getVideoTracks()[0]);
         videoEl.srcObject = localStream;
         videoEl.muted = true;
-        // Not awaited: Safari holds play() until the video is on screen, and the preview hides it
-        // when the camera is off, so "Join now" never came back on a second visit.
+        // Not awaited: Safari holds play() until the video is on screen, which left "Join now" stuck with the camera off.
         videoEl.play().catch((err) => console.error('Autoplay failed:', err));
         return true;
     } catch (err) {
@@ -243,10 +228,7 @@ export const initMedia = async (videoEl: HTMLVideoElement) => {
     }
 };
 
-// A camera can stop under a live call: the laptop sleeps, another app takes it, a USB
-// camera drops. The browser ends the track, or leaves it live but muted (no frames), without
-// a word, so the tile went black while the button still said "on". A fresh camera is picked
-// up and swapped into every call. A short mute (a camera switching settings) is left alone.
+// A camera can stop mid-call without a word (sleep, another app, USB), so a fresh one is swapped in. Short mutes are left alone.
 let onCameraLost: (() => void) | undefined;
 export const whenCameraLost = (run: () => void) => { onCameraLost = run; };
 const MUTED_TOO_LONG_MS = 4000;
@@ -282,10 +264,7 @@ export const recoverCamera = () => recovering ??= (async () => {
 // The camera may still be busy when it ends (another app, the lid just opened); try again on return.
 document.addEventListener('visibilitychange', () => { if (!document.hidden) recoverCamera(); });
 
-// Returns the new enabled state, or null when there's no mic to toggle at
-// all (e.g. getUserMedia fell back to video-only) — distinct from a
-// successful toggle-to-muted, which also has no audio, so callers can tell
-// "you muted yourself" apart from "there's no microphone to control".
+// Returns the new enabled state, or null when there's no mic at all, so callers can tell that from muting yourself.
 export const toggleAudio = () => {
     const audioTrack = localStream?.getAudioTracks()[0];
     if (!audioTrack) return null;
@@ -332,8 +311,7 @@ export const getOrCreatePeerConnection = async (userId: string, onRemoteStream: 
         const generation = mediaGeneration;
         await fetchTurnCredentials();
         if (generation !== mediaGeneration) throw new Error('Room media has been closed');
-        // Fails closed: with the address to be hidden and no relay to hide it behind, the call
-        // stays relay-only and simply doesn't connect, and the person is told how to choose.
+        // Fails closed: with an address to hide and no relay, the call doesn't connect, and the person is told how to choose.
         const relayOnly = hideIp;
         if (hideIp && !hasRelay && !warnedNoRelay) { warnedNoRelay = true; onRelayUnavailable?.(); }
         if (hasRelay) warnedNoRelay = false;
@@ -374,8 +352,7 @@ export const getOrCreatePeerConnection = async (userId: string, onRemoteStream: 
 
         pc.onconnectionstatechange = () => {
             console.log(`[WebRTC] ${userId}: ${pc.connectionState}`);
-            // Don't wait to see if it comes back by itself: a restart is cheap, and the room
-            // replaces the whole call if nothing arrives for a few seconds anyway.
+            // Don't wait for it to come back by itself: a restart is cheap, and a call that stays silent is replaced anyway.
             if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed') restartCall(userId);
         };
 
@@ -412,8 +389,7 @@ export const handleSignal = async (data: SignalMessage, onRemoteStream: RemoteSt
 
     try {
         if (signal.conn && theirConn[from] && signal.conn !== theirConn[from]) {
-            // Their side has a new connection. An offer starts the new call here; anything else
-            // belongs to a call this side never joined, so drop it and ring their new one.
+            // Their side has a new connection: an offer starts it here; anything else is from a call we never joined, so ring theirs.
             removePeer(from);
             if (signal.type === 'answer') { callUser(from, onRemoteStream); return; }
             if (signal.type !== 'offer') return;
